@@ -30,9 +30,10 @@
         "params": {
           "project": "${access.projectId}",
           "module": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.links}"
 }

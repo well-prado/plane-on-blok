@@ -1,6 +1,10 @@
-INSERT INTO user_favorites AS f (id, workspace_id, user_id, entity_type, entity_identifier, name, is_folder, parent_id)
-SELECT gen_random_uuid(), :workspace::uuid, :user::uuid, COALESCE(NULLIF(body ->> 'entity_type', ''), 'project'),
-  (body ->> 'entity_identifier')::uuid, COALESCE(body ->> 'name', ''), COALESCE((body ->> 'is_folder')::boolean, FALSE), (body ->> 'parent')::uuid
-FROM (SELECT :body::jsonb AS body) new
-RETURNING f.id, f.workspace_id, f.user_id, f.entity_type, f.entity_identifier, f.name, f.is_folder, f.parent_id, f.sequence,
-  plane_time(f.created_at) AS created_at, plane_time(f.updated_at) AS updated_at
+-- A folder, or a thing of the workspace the caller can see; one that is a favorite already is answered as it is.
+INSERT INTO user_favorites AS f (id, workspace_id, user_id, entity_type, entity_identifier, project_id, name, is_folder, parent_id, sequence)
+SELECT gen_random_uuid(), :workspace::uuid, :user::uuid, new.kind, t.id, t.project_id, COALESCE(NULLIF(new.body ->> 'name', ''), t.name, ''), new.kind = 'folder', p.id,
+  COALESCE((SELECT MAX(x.sequence) + 10000 FROM user_favorites x WHERE x.workspace_id = :workspace::uuid AND x.user_id = :user::uuid), 65535)
+FROM (SELECT :body::jsonb AS body, COALESCE(NULLIF(:body::jsonb ->> 'entity_type', ''), 'project') AS kind) new
+LEFT JOIN favorite_target(new.kind, new.body ->> 'entity_identifier', :user::uuid) t ON t.workspace_id = :workspace::uuid
+LEFT JOIN user_favorites p ON p.id::text = lower(new.body ->> 'parent') AND p.is_folder AND p.user_id = :user::uuid
+WHERE new.kind = 'folder' OR t.id IS NOT NULL
+ON CONFLICT (user_id, entity_type, entity_identifier) WHERE entity_identifier IS NOT NULL DO UPDATE SET updated_at = f.updated_at
+RETURNING favorite_answer(f) AS favorite

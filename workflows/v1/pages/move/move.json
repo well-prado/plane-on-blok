@@ -1,0 +1,131 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "page-move",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/move",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "new_project_id"
+        ],
+        "properties": {
+          "new_project_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${guard.rows.0.may_manage} == false",
+      "message": "Only the owner or admin can move the page"
+    },
+    {
+      "name": "target",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.body.new_project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "move",
+      "steps": [
+        {
+          "name": "children",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/orphan",
+            "params": {
+              "page": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/move",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "page": "${request.params.item_id}",
+              "target": "${target.projectId}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "labels",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/drop-labels",
+            "params": {
+              "page": "${run.rows.0.id}"
+            }
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/move-favorites",
+            "params": {
+              "page": "${run.rows.0.id}",
+              "target": "${target.projectId}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "page",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/get",
+        "params": {
+          "user": "${auth.subject}",
+          "project": "${target.projectId}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${page.rows.0.page}"
+}

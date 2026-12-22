@@ -27,7 +27,8 @@
       "inputs": {
         "query": "workspaces/modules",
         "params": {
-          "workspace": "${access.workspaceId}"
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
         }
       }
     }

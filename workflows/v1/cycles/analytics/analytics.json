@@ -26,21 +26,15 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "cycles/counts",
+        "query": "cycles/analytics",
         "params": {
           "project": "${access.projectId}",
-          "cycle": "${request.params.item_id}"
+          "cycle": "${request.params.item_id}",
+          "type": "${request.query.type}"
         },
         "expect": 1
       }
     }
   ],
-  "result": {
-    "distribution": {
-      "completion_chart": {},
-      "assignees": [],
-      "labels": []
-    },
-    "extras": "${run.rows.0.counts}"
-  }
+  "result": "${run.rows.0.analytics}"
 }

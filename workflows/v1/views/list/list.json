@@ -29,7 +29,9 @@
         "query": "views/list",
         "params": {
           "workspace": "${access.workspaceId}",
-          "project": "${access.projectId}"
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}"
         },
         "expect": 1
       }

@@ -21,6 +21,7 @@ try {
   assert.deepEqual([cli.user_id, cli.workspace_id, cli.label, cli.description, cli.is_active], [userId, null, "CLI Token", "Local dev", true]);
   assert.deepEqual([cli.claims.sub, cli.claims.jti, cli.claims.kind, cli.claims.ws], [userId, cli.id, "api_token", undefined]);
   assert.equal(cli.claims.exp - cli.claims.iat, 90 * DAY);
+  assert.equal(Math.floor(Date.parse(cli.expired_at) / 1000), cli.claims.exp);
 
   // It signs in as its owner, and is listed without its value.
   const me = await call("GET", "/api/users/me", undefined, cli.token);
@@ -29,12 +30,15 @@ try {
   assert.deepEqual([listed.label, "token" in listed], ["CLI Token", false]);
   assert.equal((await call("GET", `${T}/${cli.id}`)).json.id, cli.id);
 
-  // It lasts until the asked date, a year at most; a date that is past or no date is refused.
+  // It lasts until the asked date, a year at most, also when asked never to expire, and says the date it really ends. A date that is past or no date is refused.
   const asked = new Date(Date.now() + 10 * DAY * 1000).toISOString();
   assert.equal((await create({ label: "Short", expired_at: asked })).claims.exp, Math.floor(Date.parse(asked) / 1000));
   const capped = await create({ label: "Long", expired_at: new Date(Date.now() + 5 * 365 * DAY * 1000).toISOString() });
   assert.equal(capped.claims.exp - capped.claims.iat, 365 * DAY);
-  assert.equal((await create({ expired_at: null })).label, "API Token");
+  const endless = await create({ expired_at: null });
+  assert.deepEqual([endless.label, Date.parse(endless.expired_at) / 1000, endless.claims.exp - endless.claims.iat], ["API Token", endless.claims.exp, 365 * DAY]);
+  assert.equal((await call("GET", "/api/users/me", undefined, endless.token)).status, 200);
+  assert.equal((await call("GET", `${T}/${endless.id}`)).json.user, userId);
   for (const expired_at of ["2020-01-01T00:00:00Z", "not-a-date"]) {
     const r = await call("POST", T, { label: "Bad", expired_at });
     assert.deepEqual([r.status, r.json.error], [400, "invalid_input"]);

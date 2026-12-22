@@ -29,10 +29,13 @@
       "inputs": {
         "query": "pages/summary",
         "params": {
-          "project": "${access.projectId}"
-        }
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0}"
 }

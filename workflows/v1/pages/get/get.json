@@ -29,9 +29,20 @@
         "query": "pages/get",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "page": "${request.params.item_id}"
         },
         "expect": 1
+      }
+    },
+    {
+      "name": "visit",
+      "node": "plane/visit@1",
+      "inputs": {
+        "workspaceId": "${access.workspaceId}",
+        "userId": "${auth.subject}",
+        "entityName": "page",
+        "entityId": "${run.rows.0.page.id}"
       }
     }
   ],

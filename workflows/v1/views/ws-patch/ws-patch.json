@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "view-ws-patch",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/views/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filters": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "rich_filters": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "display_filters": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "display_properties": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "logo_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "access": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "views/get",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": null,
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "view": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${found.rows.0.is_locked} == true",
+      "message": "view is locked"
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${found.rows.0.is_owner} == false",
+      "message": "Only the owner of the view can update the view"
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "views/update",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "body": "${request.body}",
+          "view": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.view}"
+}

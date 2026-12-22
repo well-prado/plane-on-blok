@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhooks-update",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/webhooks/:item_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^[hH][tT][tT][pP][sS]?://"
+          },
+          "is_active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "project": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "issue": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "module": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "cycle": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "issue_comment": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/update",
+        "params": {
+          "body": "${request.body}",
+          "workspace": "${access.workspaceId}",
+          "webhook": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.webhook}"
+}

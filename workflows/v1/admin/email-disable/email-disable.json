@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "admin-email-disable",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/instances/configurations/disable-email-feature",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "admin",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "instance/is-admin",
+        "params": {
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${admin.rows.0.admin} != true",
+      "message": "Instance admin access required."
+    },
+    {
+      "fail": "not_available",
+      "message": "This Plane sends no email."
+    }
+  ],
+  "result": null
+}

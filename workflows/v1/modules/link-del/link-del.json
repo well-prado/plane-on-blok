@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-link-del",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/module-links/:pk",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "modules/link-delete",
+        "params": {
+          "project": "${access.projectId}",
+          "module": "${request.params.item_id}",
+          "link": "${request.params.pk}"
+        }
+      }
+    }
+  ],
+  "result": null
+}

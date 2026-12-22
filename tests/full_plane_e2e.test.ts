@@ -15,8 +15,9 @@ try {
 // 1. Plane's own front ends. `public/` is built by the Dockerfile only, so a checkout without it
 // checks the API alone.
 if (existsSync(join(APP, "public/index.html"))) {
-  assert.equal((await fetch(`${BASE}/`)).status, 200, "Web app must return 200");
-  assert.equal((await fetch(`${BASE}/god-mode/`)).status, 200, "God Mode must return 200");
+  const asked = { headers: { accept: "text/html" } }; // as a browser asks for a page
+  assert.equal((await fetch(`${BASE}/`, asked)).status, 200, "Web app must return 200");
+  assert.equal((await fetch(`${BASE}/god-mode/`, asked)).status, 200, "God Mode must return 200");
   console.log("✔ 1. Plane front ends (web, God Mode) return 200");
 } else {
   console.log("- 1. Front ends skipped: public/ is not built in this checkout");
@@ -58,7 +59,7 @@ console.log(`✔ 3. Real CSV Export (${expCreate.json.row_count} rows, text/csv 
 
 // The board's own order: a card dropped between two takes the middle of their sort_order, so every
 // issue has a place of its own, and the migration gives one to the issues that shared a value.
-const board = async (): Promise<any[]> => (await j("GET", `/api/workspaces/acme/projects/${PID}/issues/?per_page=100`)).json.results;
+const board = async (): Promise<any[]> => (await j("GET", `/api/workspaces/acme/projects/${PID}/issues/?per_page=100&order_by=sort_order`)).json.results;
 const places = (items: any[]) => new Set(items.map((i) => i.sort_order)).size;
 const before = await board();
 assert.equal(places(before), before.length, "Each new issue needs its own sort_order");
@@ -96,6 +97,9 @@ assert.equal(promoted.json.is_draft, false);
 
 assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/issues/${promoted.json.id}/reactions/`, { reaction: "1f680" })).status, 201);
 assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/issues/${promoted.json.id}/issue-subscribers/`)).status, 201);
+const finished = (await j("GET", `/api/workspaces/acme/projects/${PID}/states/`)).json.find((s: any) => s.group === "completed").id;
+assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/bulk-archive-issues/`, { issue_ids: [promoted.json.id] })).status, 400, "Only what is finished is archived");
+assert.equal((await j("PATCH", `/api/workspaces/acme/projects/${PID}/issues/${promoted.json.id}/`, { state_id: finished })).status, 200);
 assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/bulk-archive-issues/`, { issue_ids: [promoted.json.id] })).status, 200);
 assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/bulk-delete-issues/`, { issue_ids: [promoted.json.id] })).status, 200);
 
@@ -111,20 +115,26 @@ assert.equal((await j("PATCH", `/api/workspaces/acme/projects/${PID}/pages/${pg.
 const vers = await j("GET", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/versions/`);
 assert.equal(vers.status, 200);
 assert.equal(vers.json.length, 1);
-assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/lock/`)).status, 200);
-assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/unlock/`)).status, 200);
+assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/lock/`)).status, 204);
+assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/unlock/`)).status, 204);
+assert.equal((await j("POST", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/archive/`)).status, 200);
 assert.equal((await j("DELETE", `/api/workspaces/acme/projects/${PID}/pages/${pg.json.id}/`)).status, 204);
 console.log("✔ 6. Power Features (Drafts, Reactions, Subscribers, Bulk ops, Invites, My Issues, Page Versions & Lock) passed");
 
 // 6b. What the sweep below found broken on 2026-12-21, checked by what it does and not only by its status
 const P = `/api/workspaces/acme/projects/${PID}`;
 const iss = plane.issues[0].id;
+// Who creates a work item already follows it, and following twice is refused.
+assert.equal((await j("POST", `${P}/issues/${iss}/subscribe`)).status, 400);
+assert.equal((await j("DELETE", `${P}/issues/${iss}/subscribe`)).status, 204);
+assert.deepEqual((await j("GET", `${P}/issues/${iss}/subscribe`)).json, { subscribed: false });
 const sub = await j("POST", `${P}/issues/${iss}/subscribe`);
-assert.equal(sub.status, 200, sub.text);
-assert.deepEqual(sub.json.subscribers.map((s: any) => s.user_id), [plane.userId]);
+assert.ok(sub.status < 300, sub.text);
+assert.deepEqual([sub.json.issue, sub.json.subscriber], [iss, plane.userId]);
+assert.deepEqual((await j("GET", `${P}/issues/${iss}/subscribe`)).json, { subscribed: true });
 const src = (await j("POST", `${P}/pages/`, { name: "Runbook", description_html: "<p>steps</p>" })).json;
 const dup = await j("POST", `${P}/pages/${src.id}/duplicate`);
-assert.equal(dup.status, 200, dup.text);
+assert.equal(dup.status, 201, dup.text);
 const copy = (await j("GET", `${P}/pages/${dup.json.id}`)).json;
 assert.equal(copy.name, "Runbook (Copy)");
 assert.equal(copy.description_html, "<p>steps</p>");

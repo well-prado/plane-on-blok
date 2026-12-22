@@ -21,8 +21,8 @@ try {
     const made = await answer(201, "POST", K, { name: "A" });
     assert.deepEqual([made.name, made.project, made.total_issues], ["A", projectId, 0]);
     // Only work items of the same project go in, and each once.
-    assert.equal((await answer(200, "POST", `${K}/${made.id}/${list}`, { issues: [...issues.map((i) => i.id), foreign] })).count, 2);
-    assert.equal((await answer(200, "POST", `${K}/${made.id}/${list}`, { issue_id: issues[0].id })).count, 0);
+    assert.equal((await answer(201, "POST", `${K}/${made.id}/${list}`, { issues: [...issues.map((i) => i.id), foreign] })).count, 2);
+    assert.equal((await answer(201, "POST", `${K}/${made.id}/${list}`, { issue_id: issues[0].id })).count, 0);
     assert.equal((await answer(200, "GET", `${K}/${made.id}/${list}`)).total_results, 2);
     const [listed] = await answer(200, "GET", K);
     assert.deepEqual([listed.id, listed.total_issues, listed.backlog_issues, listed.completed_issues], [made.id, 2, 2, 0]);
@@ -41,11 +41,11 @@ try {
   const status = async (start_date?: string, end_date?: string) => (await answer(201, "POST", C, { start_date, end_date })).status;
   assert.deepEqual(
     [await status(), await status("2026-01-01", "2026-01-14"), await status("2026-01-01", "2999-01-01"), await status("2999-01-01", "2999-01-14")],
-    ["draft", "completed", "current", "upcoming"],
+    ["DRAFT", "COMPLETED", "CURRENT", "UPCOMING"],
   );
   const [cycle] = await answer(200, "GET", C);
   assert.equal((await answer(200, "GET", `${C}/${cycle.id}/progress`)).total_issues, 0);
-  assert.equal((await answer(200, "GET", `${C}/${cycle.id}/analytics`)).extras.total_issues, 0);
+  assert.deepEqual((await answer(200, "GET", `${C}/${cycle.id}/analytics`)).assignees, []);
   await answer(422, "POST", `${W}/projects/${projectId}/modules`, { status: "bogus" });
   console.log("cycles and modules: ok");
 } finally {

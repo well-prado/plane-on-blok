@@ -26,7 +26,7 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "cycles/counts",
+        "query": "cycles/progress",
         "params": {
           "project": "${access.projectId}",
           "cycle": "${request.params.item_id}"
@@ -35,18 +35,5 @@
       }
     }
   ],
-  "result": {
-    "total_issues": "${run.rows.0.counts.total_issues}",
-    "completed_issues": "${run.rows.0.counts.completed_issues}",
-    "started_issues": "${run.rows.0.counts.started_issues}",
-    "unstarted_issues": "${run.rows.0.counts.unstarted_issues}",
-    "backlog_issues": "${run.rows.0.counts.backlog_issues}",
-    "cancelled_issues": "${run.rows.0.counts.cancelled_issues}",
-    "total_estimate_points": 0,
-    "completed_estimate_points": 0,
-    "started_estimate_points": 0,
-    "unstarted_estimate_points": 0,
-    "backlog_estimate_points": 0,
-    "cancelled_estimate_points": 0
-  }
+  "result": "${run.rows.0.progress}"
 }

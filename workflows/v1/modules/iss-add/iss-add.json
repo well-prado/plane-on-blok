@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/module-issues",
-      "status": 200,
+      "status": 201,
       "auth": {
         "mode": "required"
       }
@@ -24,20 +24,67 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "modules/issues-add",
+        "query": "modules/guard",
         "params": {
           "project": "${access.projectId}",
-          "body": "${request.body}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "module": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/asked",
+        "params": {
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "transaction": "add",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-add",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": "${asked.rows.0.issues}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/issues-add",
+            "params": {
+              "project": "${access.projectId}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": "${asked.rows.0.issues}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": {
-    "message": "Added issues to module",
+    "message": "success",
     "count": "${run.rowsAffected}"
   }
 }

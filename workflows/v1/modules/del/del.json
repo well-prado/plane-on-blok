@@ -24,15 +24,66 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "modules/delete",
+        "query": "modules/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "module": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${guard.rows.0.may_delete} == false",
+      "message": "Only admin or creator can delete the module"
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": null
+            }
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "module",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/delete",
+            "params": {
+              "project": "${access.projectId}",
+              "module": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": null

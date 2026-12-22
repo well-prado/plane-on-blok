@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-relation",
-      "status": 200,
+      "status": 201,
       "auth": {
         "mode": "required"
       },
@@ -44,7 +44,8 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
@@ -60,19 +61,29 @@
       }
     },
     {
-      "name": "run",
+      "name": "made",
       "node": "db/write@1",
       "inputs": {
         "query": "issues/relate",
         "params": {
-          "user": "${auth.subject}",
+          "issue": "${found.rows.0.id}",
           "body": "${request.body}",
-          "issue": "${found.rows.0.id}"
+          "user": "${auth.subject}"
         }
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/related",
+        "params": {
+          "issue": "${found.rows.0.id}",
+          "body": "${request.body}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": {
-    "message": "Relations updated"
-  }
+  "result": "${run.rows.0.related}"
 }

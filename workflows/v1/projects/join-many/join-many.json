@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects-join-many",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/users/me/workspaces/:slug/projects/invitations",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "project_ids"
+        ],
+        "properties": {
+          "project_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/join-check",
+        "params": {
+          "projects": "${request.body.project_ids}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${check.rows.0.secret} == true && ${check.rows.0.role} != 20",
+      "message": "Only an admin of the workspace can join a secret project by themself."
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/join",
+        "params": {
+          "projects": "${request.body.project_ids}",
+          "role": "${check.rows.0.role}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "message": "Projects joined successfully"
+  }
+}

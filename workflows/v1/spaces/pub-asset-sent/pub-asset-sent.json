@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/spaces/pub-asset-sent@1",
+  "description": "Confirms that image arrived.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/public/assets/v2/anchor/:anchor/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/own-asset",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "user": "${auth.subject}",
+          "assets": [
+            "${request.params.asset_id}"
+          ]
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

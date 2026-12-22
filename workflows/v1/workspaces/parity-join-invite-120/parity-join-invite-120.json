@@ -19,6 +19,12 @@
               "string",
               "null"
             ]
+          },
+          "accepted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       }
@@ -31,10 +37,11 @@
       "inputs": {
         "query": "invites/for-join",
         "params": {
-          "user": "${auth.subject}",
           "slug": "${request.params.slug}",
           "invite": "${request.params.item_id}",
-          "token": "${request.body.token}"
+          "token": "${request.body.token}",
+          "accepted": "${request.body.accepted}",
+          "user": "${auth.subject}"
         },
         "expect": 1
       }
@@ -45,36 +52,60 @@
       "message": "This invitation is for another email."
     },
     {
-      "transaction": "join",
-      "steps": [
+      "conditions": [
         {
-          "name": "accept",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "invites/accept-one",
-            "params": {
-              "invite": "${invite.rows.0.id}"
-            },
-            "expect": 1
-          }
+          "if": "${invite.rows.0.accepted} == true",
+          "steps": [
+            {
+              "transaction": "join",
+              "steps": [
+                {
+                  "name": "accept",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "invites/accept-one",
+                    "params": {
+                      "invite": "${invite.rows.0.id}"
+                    },
+                    "expect": 1
+                  }
+                },
+                {
+                  "name": "run",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "invites/join-one",
+                    "params": {
+                      "user": "${auth.subject}",
+                      "invite": "${invite.rows.0.id}"
+                    },
+                    "expect": 1
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
-          "name": "run",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "invites/join-one",
-            "params": {
-              "user": "${auth.subject}",
-              "invite": "${invite.rows.0.id}"
-            },
-            "expect": 1
-          }
+          "else": [
+            {
+              "name": "decline",
+              "node": "db/write@1",
+              "inputs": {
+                "query": "invites/decline",
+                "params": {
+                  "invite": "${invite.rows.0.id}"
+                },
+                "expect": 1
+              }
+            }
+          ]
         }
       ]
     }
   ],
   "result": {
-    "joined": true,
+    "joined": "${invite.rows.0.accepted}",
     "workspace_slug": "${request.params.slug}"
   }
 }

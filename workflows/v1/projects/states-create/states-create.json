@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/states",
-      "status": 201,
+      "status": 200,
       "auth": {
         "mode": "required"
       },

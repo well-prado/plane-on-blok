@@ -51,7 +51,7 @@
       "inputs": {
         "query": "tokens/plan",
         "params": {
-          "asked": "${request.body.expired_at}"
+          "request": "${request.body}"
         },
         "expect": 1
       }

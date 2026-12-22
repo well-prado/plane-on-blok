@@ -25,9 +25,49 @@
               "null"
             ]
           },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "access": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          },
           "is_locked": {
             "type": [
               "boolean",
+              "null"
+            ]
+          },
+          "logo_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "view_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "labels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "parent": {
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -47,33 +87,81 @@
       }
     },
     {
-      "name": "found",
+      "name": "guard",
       "node": "db/query@1",
       "inputs": {
-        "query": "pages/get",
+        "query": "pages/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "page": "${request.params.item_id}"
         },
         "expect": 1
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
-      "inputs": {
-        "query": "pages/update",
-        "params": {
-          "project": "${access.projectId}",
-          "page": "${request.params.item_id}",
-          "body": "${request.body}"
-        }
-      }
+      "fail": "invalid_input",
+      "if": "${request.body.access} != null && ${request.body.access} != ${guard.rows.0.access} && ${guard.rows.0.is_owner} == false",
+      "message": "Access cannot be updated since this page is owned by someone else"
     },
     {
-      "fail": "page_locked",
-      "if": "${run.rowsAffected} == 0",
-      "message": "The page is locked."
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "new",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/update",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "page": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "fail": "page_locked",
+          "if": "${new.rowsAffected} == 0",
+          "message": "The page is locked."
+        },
+        {
+          "name": "clear",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/labels-clear",
+            "params": {
+              "body": "${request.body}",
+              "page": "${guard.rows.0.id}"
+            }
+          }
+        },
+        {
+          "name": "labels",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/labels-add",
+            "params": {
+              "body": "${request.body}",
+              "page": "${guard.rows.0.id}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/get",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
     }
   ],
   "result": "${run.rows.0.page}"

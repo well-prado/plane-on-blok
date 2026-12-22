@@ -35,10 +35,45 @@
       }
     },
     {
+      "name": "refs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/refs",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "body": "${request.body}",
+          "issue": null,
+          "pick_state": true
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${refs.rows.0.wrong_state} == true",
+      "message": "State not in project."
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_parent} == true",
+      "message": "The parent is no other work item of this workspace."
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_dates} == true",
+      "message": "Start date cannot exceed target date"
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${refs.rows.0.state} == null",
+      "message": "Project has no states."
+    },
+    {
       "transaction": "make",
       "steps": [
         {
-          "name": "next",
+          "name": "number",
           "node": "db/write@1",
           "inputs": {
             "query": "issues/next-number",
@@ -49,16 +84,55 @@
           }
         },
         {
-          "name": "run",
+          "name": "made",
           "node": "db/write@1",
           "inputs": {
             "query": "drafts/create",
             "params": {
               "project": "${access.projectId}",
               "workspace": "${access.workspaceId}",
-              "number": "${next.rows.0.number}",
+              "number": "${number.rows.0.number}",
+              "state": "${refs.rows.0.state}",
+              "parent": "${refs.rows.0.parent}",
               "user": "${auth.subject}",
               "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "assign",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/assign",
+            "params": {
+              "issue": "${made.rows.0.id}",
+              "body": "${request.body}",
+              "created": false
+            }
+          }
+        },
+        {
+          "name": "label",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/label",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${made.rows.0.id}",
+              "body": "${request.body}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/query@1",
+          "inputs": {
+            "query": "drafts/find",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "draft": "${made.rows.0.id}"
             },
             "expect": 1
           }
@@ -66,5 +140,5 @@
       ]
     }
   ],
-  "result": "${run.rows.0.issue}"
+  "result": "${run.rows.0.draft}"
 }

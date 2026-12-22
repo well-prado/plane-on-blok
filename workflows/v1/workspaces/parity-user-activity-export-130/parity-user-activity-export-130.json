@@ -10,6 +10,17 @@
       "status": 200,
       "auth": {
         "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -26,9 +37,11 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "users/activity-count",
+        "query": "users/activity-file",
         "params": {
+          "date": "${request.body.date}",
           "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
           "person": "${request.params.user_id}"
         },
         "expect": 1
@@ -36,7 +49,13 @@
     }
   ],
   "result": {
-    "status": "ready",
-    "count": "${run.rows.0.count}"
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": "attachment; filename=\"workspace-user-activity.csv\""
+      },
+      "rawText": "${run.rows.0.csv}"
+    }
   }
 }

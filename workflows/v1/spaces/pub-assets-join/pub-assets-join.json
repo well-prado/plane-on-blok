@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/spaces/pub-assets-join@1",
+  "description": "Confirms the images of a comment just written are its author's; the comment names them in its text.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/public/assets/v2/anchor/:anchor/:asset_id/bulk",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "asset_ids"
+        ],
+        "properties": {
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "board",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/may-attach",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "comment": "${request.params.asset_id}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/own-asset",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "user": "${auth.subject}",
+          "assets": "${request.body.asset_ids}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

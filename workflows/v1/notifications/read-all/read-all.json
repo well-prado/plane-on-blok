@@ -27,6 +27,7 @@
       "inputs": {
         "query": "notifications/read-all",
         "params": {
+          "body": "${request.body}",
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}"
         }

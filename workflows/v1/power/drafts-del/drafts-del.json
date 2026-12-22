@@ -18,8 +18,7 @@
       "node": "plane/access@1",
       "inputs": {
         "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "member"
+        "slug": "${request.params.slug}"
       }
     },
     {
@@ -29,8 +28,11 @@
         "query": "drafts/delete",
         "params": {
           "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "draft": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],

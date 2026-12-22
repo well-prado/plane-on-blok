@@ -1,6 +1,10 @@
--- What a person last did, everywhere or in one workspace (`workspace` null for everywhere).
-SELECT a.id, a.issue_id, a.project_id, a.workspace_id, a.actor_id, a.verb, a.field, a.old_value, a.new_value, a.old_identifier, a.new_identifier,
-  a.comment, plane_time(a.created_at) AS created_at
-FROM issue_activities a
-WHERE a.actor_id::text = lower(:person) AND (:workspace::text IS NULL OR a.workspace_id::text = :workspace)
-ORDER BY a.created_at DESC LIMIT 50
+-- What a person did, everywhere or in one workspace (`workspace` null for everywhere), where the caller may read.
+WITH found AS (
+  SELECT a, ROW_NUMBER() OVER (ORDER BY a.created_at DESC, a.id) AS n FROM issue_activities a
+  WHERE a.actor_id::text = lower(:person) AND (:workspace::text IS NULL OR a.workspace_id::text = :workspace)
+    AND COALESCE(a.field, '') NOT IN ('comment', 'vote', 'reaction', 'draft')
+    AND a.project_id IN (SELECT open_projects(m.workspace_id, m.user_id) FROM workspace_members m WHERE m.user_id = :user::uuid)
+)
+SELECT list_page((SELECT COALESCE(jsonb_agg(activity_line(f.a) ORDER BY f.n), '[]') FROM found f WHERE f.n > c.page::bigint * c.size AND f.n <= (c.page + 1)::bigint * c.size),
+  (SELECT COUNT(*) FROM found), c.size, c.page) AS page
+FROM list_cursor(:cursor, :per_page, 100) c

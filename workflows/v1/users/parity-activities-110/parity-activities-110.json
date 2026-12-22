@@ -21,10 +21,14 @@
         "query": "users/activity",
         "params": {
           "person": "${auth.subject}",
-          "workspace": null
-        }
+          "workspace": null,
+          "user": "${auth.subject}",
+          "cursor": "${request.query.cursor}",
+          "per_page": "${request.query.per_page}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.page}"
 }

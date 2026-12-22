@@ -30,6 +30,7 @@
         "query": "pages/version",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "page": "${request.params.item_id}",
           "version": "${request.params.pk}"
         },
@@ -37,5 +38,5 @@
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.version}"
 }

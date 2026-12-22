@@ -1,0 +1,192 @@
+{
+  "node": "plane/live-save@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x')"
+    },
+    {
+      "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')"
+    },
+    {
+      "sql": "INSERT INTO pages (id, project_id, workspace_id, name, description_html, access, is_locked, owned_by) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Plan', '<p>v1</p>', 0, false, '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Locked', '<p></p>', 0, true, '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000000f', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Private', '<p></p>', 1, false, '00000000-0000-4000-8000-000000000001')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "saves the text, the title and a version, and drops the changes the document holds",
+      "setup": [
+        {
+          "sql": "DELETE FROM page_live"
+        },
+        {
+          "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
+        },
+        {
+          "sql": "INSERT INTO page_live_updates (page_id, seq, data) VALUES ('00000000-0000-4000-8000-00000000000d', 1, '\\x01'), ('00000000-0000-4000-8000-00000000000d', 2, '\\x02')"
+        }
+      ],
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "upto": 1,
+        "document": "AQI=",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "output": {
+          "saved": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT name, description_html FROM pages WHERE id = '00000000-0000-4000-8000-00000000000d'",
+            "rows": [
+              {
+                "name": "Plan B",
+                "description_html": "<p>v2</p>"
+              }
+            ]
+          },
+          {
+            "sql": "SELECT seq FROM page_live_updates",
+            "rows": [
+              {
+                "seq": 2
+              }
+            ]
+          },
+          {
+            "sql": "SELECT description_html FROM page_versions",
+            "rows": [
+              {
+                "description_html": "<p>v2</p>"
+              }
+            ]
+          },
+          {
+            "sql": "SELECT state_seq, html_rev, name_rev FROM page_live",
+            "rows": [
+              {
+                "state_seq": 1,
+                "html_rev": 1,
+                "name_rev": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "never over a text written outside the editor",
+      "setup": [
+        {
+          "sql": "DELETE FROM page_live"
+        },
+        {
+          "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
+        },
+        {
+          "sql": "UPDATE pages SET description_html = '<p>api</p>' WHERE id = '00000000-0000-4000-8000-00000000000d'"
+        }
+      ],
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "upto": 2,
+        "document": "AQI=",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "output": {
+          "saved": false
+        },
+        "sql": [
+          {
+            "sql": "SELECT description_html FROM pages WHERE id = '00000000-0000-4000-8000-00000000000d'",
+            "rows": [
+              {
+                "description_html": "<p>api</p>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nor changes that do not exist",
+      "setup": [
+        {
+          "sql": "DELETE FROM page_live"
+        },
+        {
+          "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
+        }
+      ],
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "upto": 9,
+        "document": "AQI=",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "output": {
+          "saved": false
+        }
+      }
+    },
+    {
+      "name": "not base64",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "upto": 0,
+        "document": "??",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a locked page",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000e",
+        "upto": 0,
+        "document": "AQI=",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "error": "page_locked"
+      }
+    },
+    {
+      "name": "somebody else's private page",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000002",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000f",
+        "upto": 0,
+        "document": "AQI=",
+        "html": "<p>v2</p>",
+        "name": "Plan B"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

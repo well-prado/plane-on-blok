@@ -26,9 +26,10 @@ try {
   const P = `${W}/projects/${made.id}`;
   const states = await answer(200, "GET", `${P}/states`);
   assert.deepEqual(states.map((s: any) => s.group), ["backlog", "unstarted", "started", "completed", "cancelled"]);
-  assert.equal(states.find((s: any) => s.default).id, made.default_state);
+  // As the official API: the default is marked on the state, and `default_state` is null until somebody sets it.
+  assert.deepEqual([states.filter((s: any) => s.default).length, made.default_state], [1, null]);
   assert.equal((await answer(200, "GET", `${P}/intake-state`)).group, "triage");
-  const qa = await answer(201, "POST", `${P}/states`, { name: "QA", group: "started", sequence: 36000 });
+  const qa = await answer(200, "POST", `${P}/states`, { name: "QA", group: "started", sequence: 36000 });
   // Plane's web app tells a taken name by the 400.
   const todo = states.find((s: any) => s.group === "unstarted");
   assert.equal((await answer(400, "POST", `${P}/states`, { name: "QA" })).message, "The state name is already taken");
@@ -43,14 +44,14 @@ try {
   await answer(200, "PATCH", `${P}/issue-labels/${bug.id}`, { name: "defect" });
   assert.deepEqual((await answer(200, "GET", `${P}/issue-labels`)).map((l: any) => l.name), ["defect", "ui"]);
   await answer(201, "POST", `${P}/project-estimates`, { name: "Sizes", type: "categories", points: [{ key: 1, value: "S" }] });
-  assert.deepEqual((await answer(200, "GET", `${P}/project-estimates`))[0].points, [{ key: 1, value: "S" }]);
+  assert.deepEqual((await answer(200, "GET", `${P}/project-estimates`))[0].points.map((p: any) => [p.key, p.value]), [[1, "S"]]);
 
   // A member's view keeps what an edit does not name; opening a project makes a member of whoever may see it.
   await sql`DELETE FROM project_members WHERE project_id = ${made.id}`;
-  assert.equal((await answer(200, "GET", `${P}/user-properties`)).display_filters.layout, "kanban");
-  await answer(200, "PATCH", `${P}/user-properties`, { display_filters: { layout: "list" } });
+  assert.equal((await answer(200, "GET", `${P}/user-properties`)).display_filters.layout, "list");
+  await answer(200, "PATCH", `${P}/user-properties`, { display_filters: { layout: "kanban" } });
   const view = await answer(200, "PATCH", `${P}/user-properties`, { filters: { priority: ["high"] } });
-  assert.deepEqual([view.display_filters.layout, view.display_filters.group_by, view.filters.priority], ["list", "state", ["high"]]);
+  assert.deepEqual([view.display_filters.layout, view.display_filters.group_by, view.filters.priority], ["kanban", null, ["high"]]);
   assert.equal((await answer(200, "GET", `${P}/project-members/me`)).member.id, userId);
   assert.equal((await answer(200, "GET", P)).members.length, 1);
 

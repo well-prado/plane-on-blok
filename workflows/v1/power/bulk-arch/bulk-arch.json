@@ -24,18 +24,42 @@
       }
     },
     {
+      "name": "which",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/open-among",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": null,
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${which.rows.0.found} == 0",
+      "message": "The required object does not exist."
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${which.rows.0.open} > 0",
+      "message": "Can only archive completed or cancelled state group issue"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
         "query": "issues/archive-many",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "body": "${request.body}"
         }
       }
     }
   ],
   "result": {
-    "archived": "${run.rowsAffected}"
+    "archived_at": "${which.rows.0.today}"
   }
 }

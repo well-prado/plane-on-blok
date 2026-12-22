@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/spaces/pub-asset-delete@1",
+  "description": "Deletes an image its sender took out of a comment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/public/assets/v2/anchor/:anchor/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "public/asset-kept",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "user": "${auth.subject}",
+          "asset": "${request.params.asset_id}",
+          "deleted": true
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

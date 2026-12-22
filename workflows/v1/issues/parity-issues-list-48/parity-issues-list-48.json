@@ -27,10 +27,11 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "issues/latest",
+        "query": "issues/by-ids",
         "params": {
-          "workspace": "${access.workspaceId}",
-          "project": "${access.projectId}"
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "ids": "${request.query.issues}"
         },
         "expect": 1
       }

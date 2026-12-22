@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-deliver",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "webhook-deliveries",
+      "concurrency": 4,
+      "maxAttempts": 1
+    }
+  },
+  "steps": [
+    {
+      "name": "claim",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/claim",
+        "params": {
+          "delivery": "${request.body.delivery}"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${claim.rowsAffected} == 1",
+          "steps": [
+            {
+              "name": "send",
+              "node": "http/request@1",
+              "retries": 0,
+              "inputs": {
+                "method": "POST",
+                "url": "${claim.rows.0.url}",
+                "headers": "${claim.rows.0.headers}",
+                "body": "${claim.rows.0.body}",
+                "timeoutMs": 30000
+              },
+              "onError": [
+                {
+                  "name": "note",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "webhooks/log",
+                    "params": {
+                      "status": null,
+                      "answered": null,
+                      "response": null,
+                      "error": "${error.message}",
+                      "headers": "${claim.rows.0.headers}",
+                      "delivery": "${request.body.delivery}"
+                    }
+                  }
+                },
+                {
+                  "name": "refused",
+                  "node": "db/write@1",
+                  "if": "${error.code} == \"http_refused\"",
+                  "inputs": {
+                    "query": "webhooks/done",
+                    "params": {
+                      "delivery": "${request.body.delivery}"
+                    }
+                  }
+                },
+                {
+                  "name": "off",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "webhooks/give-up",
+                    "params": {
+                      "delivery": "${request.body.delivery}"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "transaction": "sent",
+              "steps": [
+                {
+                  "name": "log",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "webhooks/log",
+                    "params": {
+                      "status": "${send.status}",
+                      "answered": "${send.headers}",
+                      "response": "${send.body}",
+                      "error": null,
+                      "headers": "${claim.rows.0.headers}",
+                      "delivery": "${request.body.delivery}"
+                    }
+                  }
+                },
+                {
+                  "name": "done",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "webhooks/done",
+                    "params": {
+                      "delivery": "${request.body.delivery}"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": null
+}

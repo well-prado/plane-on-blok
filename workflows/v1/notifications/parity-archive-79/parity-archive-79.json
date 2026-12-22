@@ -26,8 +26,11 @@
       "name": "run",
       "node": "db/write@1",
       "inputs": {
-        "query": "notifications/archive",
+        "query": "notifications/mark",
         "params": {
+          "edit": {
+            "archived": true
+          },
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}",
           "notification": "${request.params.pk}"
@@ -36,5 +39,5 @@
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.notification}"
 }

@@ -1,4 +1,3 @@
-SELECT p.id, p.name, p.color, p.access, p.is_locked, plane_time(p.archived_at) AS archived_at,
-  plane_time(p.created_at) AS created_at, plane_time(p.updated_at) AS updated_at
-FROM pages p WHERE p.project_id = :project::uuid
-ORDER BY p.updated_at DESC
+SELECT COUNT(*) FILTER (WHERE p.archived_at IS NULL AND p.access = 0) AS public_pages, COUNT(*) FILTER (WHERE p.archived_at IS NULL AND p.access = 1) AS private_pages,
+  COUNT(*) FILTER (WHERE p.archived_at IS NOT NULL) AS archived_pages
+FROM pages p WHERE p.project_id = :project::uuid AND can_see(p, :user::uuid) AND (:role::int > 5 OR p.owned_by = :user::uuid)

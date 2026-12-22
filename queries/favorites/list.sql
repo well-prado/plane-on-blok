@@ -1,4 +1,3 @@
-SELECT f.id, f.workspace_id, f.user_id, f.entity_type, f.entity_identifier, f.name, f.is_folder, f.parent_id, f.sequence,
-  plane_time(f.created_at) AS created_at, plane_time(f.updated_at) AS updated_at
-FROM user_favorites f WHERE f.workspace_id = :workspace::uuid AND f.user_id = :user::uuid
-ORDER BY f.sequence, f.created_at
+-- What is in a folder is asked for on its own (favorites/of-group).
+SELECT COALESCE(jsonb_agg(favorite_answer(f) ORDER BY f.sequence DESC, f.created_at DESC), '[]') AS favorites
+FROM user_favorites f WHERE f.workspace_id = :workspace::uuid AND f.user_id = :user::uuid AND f.parent_id IS NULL

@@ -18,7 +18,8 @@
       "node": "plane/access@1",
       "inputs": {
         "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}"
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
       }
     },
     {
@@ -29,9 +30,10 @@
         "params": {
           "workspace": "${access.workspaceId}",
           "webhook": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.logs}"
 }

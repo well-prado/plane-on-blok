@@ -28,7 +28,8 @@
       "inputs": {
         "query": "workspaces/cycles",
         "params": {
-          "workspace": "${access.workspaceId}"
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
         },
         "expect": 1
       }

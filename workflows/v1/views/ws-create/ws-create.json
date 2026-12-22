@@ -31,6 +31,12 @@
               "null"
             ]
           },
+          "rich_filters": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "display_filters": {
             "type": [
               "object",
@@ -41,6 +47,19 @@
             "type": [
               "object",
               "null"
+            ]
+          },
+          "logo_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "access": {
+            "enum": [
+              0,
+              1,
+              null
             ]
           }
         }

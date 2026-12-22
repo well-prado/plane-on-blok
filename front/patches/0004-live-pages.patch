@@ -1,0 +1,930 @@
+diff --git a/apps/web/store/pages/base-page.ts b/apps/web/store/pages/base-page.ts
+index 96d1ba342..2e03ab5be 100644
+--- a/apps/web/store/pages/base-page.ts
++++ b/apps/web/store/pages/base-page.ts
+@@ -197,6 +197,8 @@ export class BasePage extends ExtendedBasePage implements TBasePage {
+     const titleDisposer = reaction(
+       () => this.name,
+       (name) => {
++        // The live editor saves the title together with the text; this is for when it cannot be reached.
++        if (this.isSyncingWithServer === "synced") return;
+         this.isSubmitting = "submitting";
+         this.services
+           .update({
+diff --git a/packages/editor/src/components/editors/document/collaborative-editor.tsx b/packages/editor/src/components/editors/document/collaborative-editor.tsx
+index ba132d53a..a456123dd 100644
+--- a/packages/editor/src/components/editors/document/collaborative-editor.tsx
++++ b/packages/editor/src/components/editors/document/collaborative-editor.tsx
+@@ -4,7 +4,7 @@
+  * See the LICENSE file for details.
+  */
+ 
+-import React, { useMemo } from "react";
++import React, { useMemo, useState } from "react";
+ // plane imports
+ import { cn } from "@plane/utils";
+ // components
+@@ -138,7 +138,7 @@ function CollaborativeDocumentEditorInner(props: ICollaborativeDocumentEditorPro
+ }
+ 
+ // Outer component that provides collaboration context
+-function CollaborativeDocumentEditor(props: ICollaborativeDocumentEditorProps) {
++function CollaborativeDocumentEditor(props: ICollaborativeDocumentEditorProps & { onReset: () => void }) {
+   const { id, realtimeConfig, serverHandler, user } = props;
+ 
+   const token = useMemo(() => JSON.stringify(user), [user]);
+@@ -149,6 +149,7 @@ function CollaborativeDocumentEditor(props: ICollaborativeDocumentEditorProps) {
+       serverUrl={realtimeConfig.url}
+       authToken={token}
+       onStateChange={serverHandler?.onStateChange}
++      onReset={props.onReset}
+     >
+       <CollaborativeDocumentEditorInner {...props} />
+     </CollaborationProvider>
+@@ -159,8 +160,14 @@ const CollaborativeDocumentEditorWithRef = React.forwardRef(function Collaborati
+   props: ICollaborativeDocumentEditorProps,
+   ref: React.ForwardedRef<EditorRefApi>
+ ) {
++  const [opening, setOpening] = useState(0);
+   return (
+-    <CollaborativeDocumentEditor key={props.id} {...props} forwardedRef={ref as React.MutableRefObject<EditorRefApi>} />
++    <CollaborativeDocumentEditor
++      key={`${props.id}:${opening}`}
++      {...props}
++      forwardedRef={ref as React.MutableRefObject<EditorRefApi>}
++      onReset={() => setOpening((count) => count + 1)}
++    />
+   );
+ });
+ 
+diff --git a/packages/editor/src/hooks/__tests__/use-yjs-setup.test.ts b/packages/editor/src/hooks/__tests__/use-yjs-setup.test.ts
+index 2ee079b94..466f2e1b8 100644
+--- a/packages/editor/src/hooks/__tests__/use-yjs-setup.test.ts
++++ b/packages/editor/src/hooks/__tests__/use-yjs-setup.test.ts
+@@ -27,25 +27,26 @@ interface TestProvider extends EventEmitter {
+ 
+ const testState = vi.hoisted(() => ({ providers: [] as TestProvider[] }));
+ 
+-vi.mock("@hocuspocus/provider", async () => {
++vi.mock("@/live/provider", async () => {
+   const { EventEmitter } = await import("node:events");
+   const { Doc } = await import("yjs");
+   return {
+-    HocuspocusProvider: class extends EventEmitter {
+-      document = new Doc();
+-      configuration = {
+-        websocketProvider: { shouldConnect: true, disconnect: vi.fn(), connect: vi.fn() },
+-      };
+-      destroy = vi.fn(() => {
+-        this.document.destroy();
+-        this.removeAllListeners();
+-      });
+-
+-      constructor() {
+-        super();
+-        testState.providers.push(this);
+-      }
+-    },
++    createLiveProvider: () =>
++      new (class extends EventEmitter {
++        document = new Doc();
++        configuration = {
++          websocketProvider: { shouldConnect: true, disconnect: vi.fn(), connect: vi.fn() },
++        };
++        destroy = vi.fn(() => {
++          this.document.destroy();
++          this.removeAllListeners();
++        });
++
++        constructor() {
++          super();
++          testState.providers.push(this);
++        }
++      })(),
+   };
+ });
+ 
+diff --git a/packages/editor/src/hooks/use-yjs-setup.ts b/packages/editor/src/hooks/use-yjs-setup.ts
+index 8390ba68c..2fa27759b 100644
+--- a/packages/editor/src/hooks/use-yjs-setup.ts
++++ b/packages/editor/src/hooks/use-yjs-setup.ts
+@@ -4,13 +4,15 @@
+  * See the LICENSE file for details.
+  */
+ 
+-import { HocuspocusProvider } from "@hocuspocus/provider";
++import type { HocuspocusProvider } from "@hocuspocus/provider";
+ // react
+ import { useCallback, useEffect, useRef, useState } from "react";
+ // indexeddb
+ import { IndexeddbPersistence } from "y-indexeddb";
+ // yjs
+ import type * as Y from "yjs";
++// live
++import { createLiveProvider } from "@/live/provider";
+ // types
+ import type { CollaborationState, CollabStage, CollaborationError } from "@/types/collaboration";
+ 
+@@ -26,6 +28,8 @@ type UseYjsSetupArgs = {
+   serverUrl: string;
+   authToken: string;
+   onStateChange?: (state: CollaborationState) => void;
++  /** The document has to be opened again from the start. */
++  onReset?: () => void;
+   options?: {
+     maxConnectionAttempts?: number;
+   };
+@@ -33,13 +37,15 @@ type UseYjsSetupArgs = {
+ 
+ const DEFAULT_MAX_RETRIES = 3;
+ 
+-export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseYjsSetupArgs) => {
++export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange, onReset }: UseYjsSetupArgs) => {
+   // Current collaboration stage
+   const [stage, setStage] = useState<CollabStage>({ kind: "initial" });
+ 
+   // Cache readiness state
+   const [hasCachedContent, setHasCachedContent] = useState(false);
+-  const [isCacheReady, setIsCacheReady] = useState(false);
++  // The browser's copy is only opened once the server has said that this person may edit: a reader has nothing to keep
++  const [isCacheReady, setIsCacheReady] = useState(true);
++  const [mayKeepCache, setMayKeepCache] = useState(false);
+ 
+   // Provider and Y.Doc in state (nullable until effect runs)
+   const [yjsSession, setYjsSession] = useState<{ provider: HocuspocusProvider; ydoc: Y.Doc } | null>(null);
+@@ -50,6 +56,8 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+   const isDisposedRef = useRef(false);
+   const stageRef = useRef<CollabStage>({ kind: "initial" });
+   const lastReconnectTimeRef = useRef(0);
++  const onResetRef = useRef(onReset);
++  onResetRef.current = onReset;
+ 
+   // Create/destroy provider in effect (not during render)
+   useEffect(() => {
+@@ -59,10 +67,12 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+     forcedCloseSignalRef.current = false;
+     stageRef.current = { kind: "initial" };
+ 
+-    const provider = new HocuspocusProvider({
++    const provider = createLiveProvider({
+       name: docId,
+-      token: authToken,
+       url: serverUrl,
++      onReset: () => {
++        if (!isDisposedRef.current) onResetRef.current?.();
++      },
+       onAuthenticationFailed: () => {
+         if (isDisposedRef.current) return;
+         const error: CollaborationError = { type: "auth-failed", message: "Authentication failed" };
+@@ -103,6 +113,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+         const newStage = { kind: "synced" as const };
+         stageRef.current = newStage;
+         setStage(newStage);
++        if (provider.canEdit) setMayKeepCache(true);
+       },
+     });
+ 
+@@ -183,10 +194,9 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+             message: `Failed to connect after ${DEFAULT_MAX_RETRIES} attempts`,
+           };
+           const newStage = { kind: "disconnected" as const, error };
++          // The provider keeps trying on its own, and says so when it is back
+           stageRef.current = newStage;
+           setStage(newStage);
+-
+-          pauseProvider();
+         } else {
+           // Still have retries left, move to reconnecting
+           const newStage = { kind: "reconnecting" as const, attempt: retryCountRef.current };
+@@ -276,7 +286,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+ 
+   // IndexedDB persistence lifecycle
+   useEffect(() => {
+-    if (!yjsSession) return;
++    if (!yjsSession || !mayKeepCache) return;
+ 
+     const idbPersistence = new IndexeddbPersistence(docId, yjsSession.provider.document);
+ 
+@@ -297,7 +307,7 @@ export const useYjsSetup = ({ docId, serverUrl, authToken, onStateChange }: UseY
+         console.error(`Error destroying local provider:`, error);
+       }
+     };
+-  }, [docId, yjsSession]);
++  }, [docId, yjsSession, mayKeepCache]);
+ 
+   // Observe Y.Doc content changes to update hasCachedContent (catches fallback scenario)
+   useEffect(() => {
+diff --git a/packages/editor/src/live/__tests__/provider.test.ts b/packages/editor/src/live/__tests__/provider.test.ts
+new file mode 100644
+index 000000000..53091077b
+--- /dev/null
++++ b/packages/editor/src/live/__tests__/provider.test.ts
+@@ -0,0 +1,218 @@
++/**
++ * Copyright (c) 2023-present Plane Software, Inc. and contributors
++ * SPDX-License-Identifier: AGPL-3.0-only
++ * See the LICENSE file for details.
++ */
++
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { createLiveProvider } from "../provider";
++import { replaceContent, saveFormats } from "../content";
++
++type Provider = ReturnType<typeof createLiveProvider>;
++
++/** The app's live routes and its realtime channel, as migrations/0040 and queries/pages/live.sql keep them. */
++class FakeApp {
++  page = { name: "Plan", html: "<p>first</p>", locked: false };
++  seq = 0;
++  state: string | null = null;
++  stateSeq = 0;
++  updates: { seq: number; data: string }[] = [];
++  html = { rev: 1, done: 0 };
++  name = { rev: 1, done: 0 };
++  down = false;
++  sockets = new Set<FakeSocket>();
++
++  outsideWrite(html: string) {
++    this.page.html = html;
++    this.html.rev += 1;
++  }
++
++  fetch = async (address: string, init: { method: string; body?: string }) => {
++    await Promise.resolve();
++    if (this.down) throw new TypeError("Failed to fetch");
++    const url = new URL(address);
++    const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
++    const reader = url.host.startsWith("reader");
++    if (init.method === "GET") {
++      const after = Number(url.searchParams.get("after"));
++      return answer({
++        seq: this.seq,
++        state_seq: this.stateSeq,
++        state: this.stateSeq > after ? this.state : null,
++        updates: this.updates.filter((u) => u.seq > after).map((u) => u.data),
++        html: this.html.done < this.html.rev ? { rev: this.html.rev, value: this.page.html } : null,
++        name: this.name.done < this.name.rev ? { rev: this.name.rev, value: this.page.name } : null,
++        can_edit: !reader && !this.page.locked,
++        is_locked: this.page.locked,
++        archived_at: null,
++        access: 0,
++      });
++    }
++    if (reader || this.page.locked) return answer({}, reader ? 403 : 423);
++    const body = JSON.parse(init.body ?? "{}");
++    if (url.pathname.endsWith("/updates")) {
++      const stale = (from: number | null | undefined, own: { rev: number; done: number }) =>
++        from != null && (from !== own.rev || own.done >= own.rev);
++      if (stale(body.html_rev, this.html) || stale(body.name_rev, this.name))
++        return answer({ accepted: false, seq: this.seq });
++      this.seq += 1;
++      this.updates.push({ seq: this.seq, data: body.update });
++      this.html.done = body.html_rev ?? this.html.done;
++      this.name.done = body.name_rev ?? this.name.done;
++      return answer({ accepted: true, seq: this.seq });
++    }
++    if (this.html.done < this.html.rev || body.upto < this.stateSeq) return answer({ saved: false });
++    this.state = body.document;
++    this.stateSeq = body.upto;
++    this.updates = this.updates.filter((u) => u.seq > body.upto);
++    this.page.html = body.html;
++    this.page.name = body.name;
++    return answer({ saved: true });
++  };
++}
++
++class FakeSocket extends EventTarget {
++  static OPEN = 1;
++  readyState = 0;
++  constructor() {
++    super();
++    app.sockets.add(this);
++    queueMicrotask(() => {
++      this.readyState = 1;
++      this.dispatchEvent(new Event("open"));
++    });
++  }
++  send(text: string) {
++    const { type, event, payload } = JSON.parse(text);
++    if (type !== "publish") return;
++    app.sockets.forEach((s) =>
++      s.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ event, payload }) }))
++    );
++  }
++  close() {
++    this.readyState = 3;
++    app.sockets.delete(this);
++  }
++}
++
++let app: FakeApp;
++let open: Provider[];
++
++const join = (host = "plane.test") => {
++  const seen = { synced: 0, denied: 0, reset: 0, stateless: [] as string[] };
++  const provider = createLiveProvider({
++    name: "page",
++    url: `ws://${host}/live/collaboration?workspaceSlug=acme&projectId=core`,
++    onAuthenticationFailed: () => (seen.denied += 1),
++    onConnect: () => undefined,
++    onStatus: () => undefined,
++    onSynced: () => (seen.synced += 1),
++    onReset: () => (seen.reset += 1),
++  });
++  provider.on("stateless", ({ payload }: { payload: string }) => seen.stateless.push(payload));
++  open.push(provider);
++  return { provider, seen };
++};
++/** What a person's keystrokes do: the editor writes the document's difference, with an origin of its own. */
++const write = ({ document }: Provider, html: string) => {
++  const update = replaceContent(document, { html });
++  return import("yjs").then((Y) => Y.applyUpdate(document, update, "editor"));
++};
++const html = ({ document }: Provider) => saveFormats(document).html.replace(/<p[^>]*>/g, "<p>");
++const settle = (ms = 500) => vi.advanceTimersByTimeAsync(ms);
++
++beforeEach(() => {
++  vi.useFakeTimers();
++  app = new FakeApp();
++  open = [];
++  vi.stubGlobal("fetch", app.fetch);
++  vi.stubGlobal("WebSocket", FakeSocket);
++});
++
++afterEach(async () => {
++  open.forEach((provider) => provider.destroy());
++  await settle(0);
++  vi.useRealTimers();
++  vi.unstubAllGlobals();
++});
++
++describe("a page edited live", () => {
++  it("opens once with the text it had, however many people open it together", async () => {
++    const people = [join(), join(), join()];
++    await settle();
++    for (const { provider, seen } of people) {
++      expect(html(provider)).toBe("<p>first</p>");
++      expect(saveFormats(provider.document).name).toBe("Plan");
++      expect(seen.synced).toBe(1);
++    }
++    expect(app.seq).toBe(1);
++  });
++
++  it("keeps what two people type at the same moment, and saves it for the rest of Plane", async () => {
++    const [ada, bob] = [join().provider, join().provider];
++    await settle();
++    await write(ada, "<p>first</p><p>from Ada</p>");
++    await write(bob, "<p>from Bob</p><p>first</p>");
++    await settle();
++    expect(html(ada)).toBe(html(bob));
++    for (const text of ["from Bob", "first", "from Ada"]) expect(html(ada).split(text)).toHaveLength(2);
++    await settle(15_000);
++    expect(app.page.html.replace(/<p[^>]*>/g, "<p>")).toBe(html(ada));
++    expect(app.updates).toEqual([]);
++    const late = join().provider;
++    await settle();
++    expect(html(late)).toBe(html(ada));
++  });
++
++  it("sends what was typed while the server was away", async () => {
++    const [ada, bob] = [join().provider, join().provider];
++    await settle();
++    app.down = true;
++    await write(ada, "<p>first</p><p>offline</p>");
++    await settle(3_000);
++    app.down = false;
++    await settle(60_000);
++    expect(html(bob)).toContain("offline");
++  });
++
++  it("brings in a text written through the API, without saving over it", async () => {
++    const [ada, bob] = [join().provider, join().provider];
++    await settle();
++    app.outsideWrite("<p>first</p><p>from the API</p>");
++    await write(ada, "<p>typed</p><p>first</p>");
++    await settle(60_000);
++    expect(html(ada)).toBe("<p>first</p><p>from the API</p>");
++    expect(html(bob)).toBe(html(ada));
++  });
++
++  it("shows a reader the text, never sends anything of theirs, and starts over once an editor opened the page", async () => {
++    const reader = join("reader.test");
++    await settle();
++    expect(html(reader.provider)).toBe("<p>first</p>");
++    await write(reader.provider, "<p>mine</p>");
++    await settle();
++    expect(app.seq).toBe(0);
++    join();
++    await settle(40_000);
++    expect(reader.seen.reset).toBeGreaterThan(0);
++  });
++
++  it("tells the others that the page was locked, and drops nothing before that", async () => {
++    const [ada, bob] = [join(), join()];
++    await settle();
++    app.page.locked = true;
++    ada.provider.sendStateless("lock");
++    await settle();
++    expect(bob.seen.stateless).toEqual(["locked"]);
++    expect(bob.provider.canEdit).toBe(false);
++  });
++
++  it("sends the last words typed before leaving the page, and saves them", async () => {
++    const ada = join().provider;
++    await settle();
++    await write(ada, "<p>last words</p>");
++    ada.destroy();
++    await settle();
++    expect(app.page.html).toContain("last words");
++  });
++});
+diff --git a/packages/editor/src/live/content.ts b/packages/editor/src/live/content.ts
+new file mode 100644
+index 000000000..1ac1f6409
+--- /dev/null
++++ b/packages/editor/src/live/content.ts
+@@ -0,0 +1,41 @@
++/**
++ * Copyright (c) 2023-present Plane Software, Inc. and contributors
++ * SPDX-License-Identifier: AGPL-3.0-only
++ * See the LICENSE file for details.
++ */
++
++import { getSchema } from "@tiptap/core";
++import { generateHTML, generateJSON } from "@tiptap/html";
++import { updateYFragment, yXmlFragmentToProseMirrorRootNode } from "@tiptap/y-tiptap";
++import * as Y from "yjs";
++import {
++  CoreEditorExtensionsWithoutProps,
++  DocumentEditorExtensionsWithoutProps,
++} from "@/extensions/core-without-props";
++import { TITLE_EDITOR_EXTENSIONS, generateTitleProsemirrorJson } from "@/helpers/yjs-utils";
++
++const EXTENSIONS = [...CoreEditorExtensionsWithoutProps, ...DocumentEditorExtensionsWithoutProps];
++const schema = getSchema(EXTENSIONS);
++const titleSchema = getSchema(TITLE_EDITOR_EXTENSIONS);
++
++/** The text and the title something other than an editor gave the page; undefined where it did not. */
++export type OutsideContent = { html?: string; name?: string };
++
++/** The change that turns `document`'s text and title into those, touching only what differs. */
++export function replaceContent(document: Y.Doc, { html, name }: OutsideContent): Uint8Array {
++  const copy = new Y.Doc();
++  Y.applyUpdate(copy, Y.encodeStateAsUpdate(document));
++  const before = Y.encodeStateVector(copy);
++  const replace = (field: string, node: unknown) =>
++    updateYFragment(copy, copy.getXmlFragment(field), node, { mapping: new Map(), isOMark: new Map() });
++  if (html !== undefined) replace("default", schema.nodeFromJSON(generateJSON(html || "<p></p>", EXTENSIONS)));
++  if (name !== undefined) replace("title", titleSchema.nodeFromJSON(generateTitleProsemirrorJson(name)));
++  return Y.encodeStateAsUpdate(copy, before);
++}
++
++/** The document as the rest of Plane reads it. */
++export function saveFormats(document: Y.Doc): { html: string; name: string } {
++  const text = yXmlFragmentToProseMirrorRootNode(document.getXmlFragment("default"), schema);
++  const title = yXmlFragmentToProseMirrorRootNode(document.getXmlFragment("title"), titleSchema);
++  return { html: generateHTML(text.toJSON(), EXTENSIONS), name: title.textContent.trim() };
++}
+diff --git a/packages/editor/src/live/provider.ts b/packages/editor/src/live/provider.ts
+new file mode 100644
+index 000000000..8979bbd7a
+--- /dev/null
++++ b/packages/editor/src/live/provider.ts
+@@ -0,0 +1,437 @@
++/**
++ * Copyright (c) 2023-present Plane Software, Inc. and contributors
++ * SPDX-License-Identifier: AGPL-3.0-only
++ * See the LICENSE file for details.
++ */
++
++import type { HocuspocusProvider } from "@hocuspocus/provider";
++import * as Y from "yjs";
++import { convertBase64StringToBinaryData, convertBinaryDataToBase64String } from "@/helpers/yjs-utils";
++import { replaceContent, saveFormats } from "./content";
++import type { OutsideContent } from "./content";
++
++/** How long typing is gathered into one change, and how long the page rests before it is saved whole. */
++const GATHER_MS = 120;
++const SAVE_IDLE_MS = 2_000;
++const SAVE_AT_MOST_MS = 10_000;
++/** Someone else's change is saved by them; past this, whoever is still here does it. */
++const SAVE_FOR_OTHERS_MS = 8_000;
++const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
++const TICK_MS = 5_000;
++const POLL_WITH_SOCKET_MS = 30_000;
++/** Browsers refuse larger bodies on requests that outlive the page. */
++const KEEPALIVE_BYTES = 60_000;
++
++type Outside<T> = { rev: number; value: T } | null;
++
++type LiveAnswer = {
++  seq: number;
++  state_seq: number;
++  state: string | null;
++  updates: string[];
++  html: Outside<string>;
++  name: Outside<string>;
++  can_edit: boolean;
++  is_locked: boolean;
++  archived_at: string | null;
++  access: number;
++};
++
++type LiveConfig = {
++  /** The page's id. */
++  name: string;
++  /** Carries `workspaceSlug` and `projectId`, as for Plane's own live server. */
++  url: string;
++  onAuthenticationFailed: () => void;
++  onConnect: () => void;
++  onStatus: (data: { status: "connecting" | "connected" | "disconnected" }) => void;
++  onSynced: () => void;
++  /** The document shown can no longer be merged with the server's: start over with a new provider. */
++  onReset: () => void;
++};
++
++class HttpError extends Error {
++  constructor(readonly status: number) {
++    super(`The live document answered ${status}`);
++  }
++}
++
++/**
++ * Keeps a page's Yjs document in step with everyone else editing it, through the BLOK app's routes: changes are
++ * posted and read over HTTP, where each request checks the person's access, and the app's realtime channel only
++ * says that there is something new to read. It stands where Plane uses a HocuspocusProvider.
++ */
++class LiveProvider {
++  readonly document = new Y.Doc();
++  readonly configuration;
++  isSynced = false;
++  canEdit = false;
++
++  private readonly api: string;
++  private readonly channel: string;
++  private readonly listeners = new Map<string, Set<(data: any) => void>>();
++  private socket: WebSocket | null = null;
++  private pending: Uint8Array[] = [];
++  private seq = 0;
++  private stateSeq = 0;
++  private wantsRead = true;
++  private cycle: Promise<void> | null = null;
++  private failures = 0;
++  private online = false;
++  private destroyed = false;
++  private lastRead = 0;
++  private lastSocketTry = 0;
++  private unsavedSince = 0;
++  private page: Pick<LiveAnswer, "is_locked" | "archived_at" | "access"> | null = null;
++  /** The outside content a reader is shown before an editor has brought it into the document. */
++  private shown: string | null = null;
++  private pushTimer: ReturnType<typeof setTimeout> | undefined;
++  private saveTimer: ReturnType<typeof setTimeout> | undefined;
++  private retryTimer: ReturnType<typeof setTimeout> | undefined;
++  private readonly ticker: ReturnType<typeof setInterval>;
++
++  constructor(private readonly config: LiveConfig) {
++    const url = new URL(config.url);
++    const { searchParams } = url;
++    const origin = `${url.protocol === "wss:" ? "https:" : "http:"}//${url.host}`;
++    this.api = `${origin}/api/workspaces/${searchParams.get("workspaceSlug")}/projects/${searchParams.get("projectId")}/pages/${config.name}/live`;
++    this.channel = `${url.protocol}//${url.host}/__blok/realtime/ws/plane-page:${config.name}`;
++    const provider = this;
++    this.configuration = {
++      websocketProvider: {
++        shouldConnect: true,
++        get webSocket() {
++          return provider.socket;
++        },
++        connect: () => this.connect(),
++        disconnect: () => this.disconnect(),
++      },
++    };
++    this.document.on("update", this.handleUpdate);
++    window.addEventListener("pagehide", this.handlePageHide);
++    this.ticker = setInterval(() => this.tick(), TICK_MS);
++    queueMicrotask(() => this.connect());
++  }
++
++  on = (event: string, listener: (data: any) => void) => {
++    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
++    this.listeners.get(event)?.add(listener);
++    return this;
++  };
++
++  off = (event: string, listener: (data: any) => void) => {
++    this.listeners.get(event)?.delete(listener);
++    return this;
++  };
++
++  /** A page action (lock, archive, access) was made: the others read the page again and find it themselves. */
++  sendStateless = (_action: string) => {
++    this.announce({});
++    this.read();
++  };
++
++  destroy = () => {
++    if (this.destroyed) return;
++    this.destroyed = true;
++    clearInterval(this.ticker);
++    clearTimeout(this.retryTimer);
++    clearTimeout(this.pushTimer);
++    clearTimeout(this.saveTimer);
++    window.removeEventListener("pagehide", this.handlePageHide);
++    void this.finish();
++  };
++
++  /** What was typed right before leaving still goes out, and the page is saved. */
++  private async finish() {
++    try {
++      await this.cycle;
++      if (this.online && this.canEdit) {
++        if (this.pending.length > 0) await this.push();
++        if (this.unsavedSince) await this.save();
++      }
++    } catch (error) {
++      console.error("The last changes of the page were not sent:", error);
++    } finally {
++      this.listeners.clear();
++      this.closeSocket();
++      this.document.off("update", this.handleUpdate);
++      this.document.destroy();
++    }
++  }
++
++  private emit(event: string, data: unknown) {
++    this.listeners.get(event)?.forEach((listener) => listener(data));
++  }
++
++  private connect() {
++    if (this.destroyed || !this.configuration.websocketProvider.shouldConnect) return;
++    this.config.onStatus({ status: "connecting" });
++    this.openSocket();
++    this.read();
++  }
++
++  private disconnect() {
++    clearTimeout(this.retryTimer);
++    this.online = false;
++    this.closeSocket();
++  }
++
++  private get stopped() {
++    return this.destroyed || !this.configuration.websocketProvider.shouldConnect;
++  }
++
++  private tick() {
++    if (this.stopped || !this.online || document.visibilityState === "hidden") return;
++    const open = this.socket?.readyState === WebSocket.OPEN;
++    if (!open) this.openSocket();
++    else this.socket?.send(JSON.stringify({ type: "ping" }));
++    if (!open || Date.now() - this.lastRead > POLL_WITH_SOCKET_MS) this.read();
++  }
++
++  // ---- the realtime channel: only ever says "read again"
++
++  private openSocket() {
++    if (this.socket && this.socket.readyState <= WebSocket.OPEN) return;
++    if (Date.now() - this.lastSocketTry < 1_000) return;
++    this.lastSocketTry = Date.now();
++    const socket = new WebSocket(this.channel);
++    this.socket = socket;
++    socket.addEventListener("open", () => this.read());
++    socket.addEventListener("message", ({ data }) => {
++      try {
++        const { event, payload } = JSON.parse(data as string) as { event?: string; payload?: { seq?: number } };
++        if (event === "changed" && (payload?.seq === undefined || payload.seq > this.seq)) this.read();
++      } catch {
++        // Not one of ours.
++      }
++    });
++  }
++
++  private closeSocket() {
++    this.socket?.close();
++    this.socket = null;
++  }
++
++  private announce(payload: { seq?: number }) {
++    if (this.socket?.readyState !== WebSocket.OPEN) return;
++    this.socket.send(JSON.stringify({ type: "publish", event: "changed", payload }));
++  }
++
++  // ---- the document
++
++  private handleUpdate = (update: Uint8Array, origin: unknown) => {
++    if (origin === this || (this.isSynced && !this.canEdit)) return;
++    this.pending.push(update);
++    if (!this.online || this.pushTimer) return;
++    this.pushTimer = setTimeout(() => {
++      this.pushTimer = undefined;
++      this.run();
++    }, GATHER_MS);
++  };
++
++  private read() {
++    this.wantsRead = true;
++    this.run();
++  }
++
++  /** One conversation with the server at a time: read what is new, then send what is ours. */
++  private run() {
++    if (this.stopped || this.cycle) return;
++    this.cycle = this.converse()
++      .then(() => this.succeeded())
++      .catch((error: unknown) => this.failed(error))
++      .finally(() => {
++        this.cycle = null;
++        if (this.online && !this.stopped && this.wantsRead) this.run();
++      });
++  }
++
++  private async converse() {
++    while (!this.stopped && (this.wantsRead || (this.canEdit && this.pending.length > 0))) {
++      if (this.wantsRead) await this.pull();
++      else await this.push();
++    }
++  }
++
++  private succeeded() {
++    if (this.stopped || this.online) return;
++    this.failures = 0;
++    this.online = true;
++    this.config.onStatus({ status: "connected" });
++    this.config.onConnect();
++    this.isSynced = true;
++    this.config.onSynced();
++    this.emit("synced", { state: true });
++  }
++
++  private failed(error: unknown) {
++    if (this.stopped) return;
++    const status = error instanceof HttpError ? error.status : 0;
++    this.wantsRead = true;
++    this.online = false;
++    if (status === 401 || status === 403 || status === 404) {
++      this.configuration.websocketProvider.shouldConnect = false;
++      this.disconnect();
++      this.config.onAuthenticationFailed();
++      return;
++    }
++    if (status >= 400 && status < 500 && status !== 408 && status !== 423 && status !== 429) {
++      // The server will never take this change (too large, for one): sending it again helps nobody.
++      console.error("The live document was refused:", error);
++      this.emit("stateless", { payload: JSON.stringify({ type: "force_close" }) });
++      this.emit("close", { event: { code: 4000, reason: "refused" } });
++      return;
++    }
++    if (status === 423) this.pending = [];
++    const wait = status === 423 ? 0 : RETRY_MS[Math.min(this.failures, RETRY_MS.length - 1)];
++    this.failures += 1;
++    if (status !== 423) this.emit("close", { event: { code: 1006, reason: "" } });
++    clearTimeout(this.retryTimer);
++    this.retryTimer = setTimeout(() => this.connect(), wait);
++  }
++
++  private async request<T>(path: string, body?: object): Promise<T> {
++    const text = body && JSON.stringify(body);
++    const response = await fetch(`${this.api}${path}`, {
++      method: text ? "POST" : "GET",
++      credentials: "same-origin",
++      headers: text ? { "Content-Type": "application/json" } : undefined,
++      body: text,
++      keepalive: text !== undefined && text.length < KEEPALIVE_BYTES,
++    });
++    if (!response.ok) throw new HttpError(response.status);
++    return (await response.json()) as T;
++  }
++
++  private async pull() {
++    this.wantsRead = false;
++    const answer = await this.request<LiveAnswer>(`?after=${this.seq}`);
++    this.lastRead = Date.now();
++    const received = answer.state ? [answer.state, ...answer.updates] : answer.updates;
++    this.document.transact(
++      () => received.forEach((update) => this.apply(convertBase64StringToBinaryData(update))),
++      this
++    );
++    this.seq = Number(answer.seq);
++    this.stateSeq = Number(answer.state_seq);
++    this.canEdit = answer.can_edit;
++    if (!this.canEdit) this.pending = [];
++    this.tellPage(answer);
++
++    const outside: OutsideContent = { html: answer.html?.value, name: answer.name?.value };
++    const waiting = answer.html || answer.name ? `${answer.html?.rev}/${answer.name?.rev}` : null;
++    if (this.shown !== null && (this.canEdit || waiting !== this.shown)) {
++      this.config.onReset();
++      return;
++    }
++    if (waiting && this.canEdit) {
++      if (this.pending.length > 0) await this.push();
++      await this.bringIn(outside, answer);
++    } else if (waiting && this.shown === null) {
++      this.apply(replaceContent(this.document, outside));
++      this.shown = waiting;
++    }
++    if (this.canEdit && this.stateSeq < this.seq && !this.unsavedSince) {
++      this.saveIn(SAVE_FOR_OTHERS_MS * (1 + Math.random() / 2));
++    }
++  }
++
++  private apply(update: Uint8Array) {
++    try {
++      Y.applyUpdate(this.document, update, this);
++    } catch (error) {
++      console.error("A change of the page could not be read:", error);
++    }
++  }
++
++  /** Something other than an editor wrote the text or the title: the first editor to see it merges it in. */
++  private async bringIn(outside: OutsideContent, { html, name }: LiveAnswer) {
++    const update = replaceContent(this.document, outside);
++    if (await this.send(update, { html_rev: html?.rev ?? null, name_rev: name?.rev ?? null })) this.apply(update);
++    else this.wantsRead = true;
++  }
++
++  private async push() {
++    const batch = this.pending;
++    this.pending = [];
++    try {
++      await this.send(Y.mergeUpdates(batch));
++    } catch (error) {
++      this.pending = [...batch, ...this.pending];
++      throw error;
++    }
++  }
++
++  private async send(update: Uint8Array, revs: object = {}): Promise<boolean> {
++    const { accepted, seq } = await this.request<{ accepted: boolean; seq: number }>("/updates", {
++      update: convertBinaryDataToBase64String(update),
++      ...revs,
++    });
++    if (!accepted) return false;
++    // A gap is someone else's change, made between our last read and this one.
++    if (seq === this.seq + 1) this.seq = seq;
++    else this.wantsRead = true;
++    this.announce({ seq });
++    if (!this.unsavedSince) this.unsavedSince = Date.now();
++    this.saveIn(Math.min(SAVE_IDLE_MS, Math.max(0, this.unsavedSince + SAVE_AT_MOST_MS - Date.now())));
++    return true;
++  }
++
++  // ---- the page's text and title, for everything that does not read Yjs
++
++  private saveIn(wait: number) {
++    if (this.destroyed) return;
++    clearTimeout(this.saveTimer);
++    this.saveTimer = setTimeout(() => {
++      this.save().catch((error: unknown) => {
++        console.error("The page was not saved yet:", error);
++        this.saveIn(SAVE_AT_MOST_MS);
++      });
++    }, wait);
++  }
++
++  private async save() {
++    if (!this.canEdit) return;
++    if (!this.unsavedSince) {
++      // Someone else's changes: they may have saved them meanwhile.
++      const { state_seq } = await this.request<LiveAnswer>(`?after=${this.seq}`);
++      if (Number(state_seq) >= this.seq) return;
++    }
++    const upto = this.seq;
++    const document = Y.encodeStateAsUpdate(this.document);
++    this.unsavedSince = 0;
++    try {
++      const { saved } = await this.request<{ saved: boolean }>("/document", {
++        upto,
++        document: convertBinaryDataToBase64String(document),
++        ...saveFormats(this.document),
++      });
++      if (saved) this.stateSeq = upto;
++      else if (!this.destroyed) this.read();
++    } catch (error) {
++      this.unsavedSince = Date.now();
++      throw error;
++    }
++  }
++
++  private handlePageHide = () => {
++    if (!this.online || !this.canEdit || this.pending.length === 0) return;
++    const update = Y.mergeUpdates(this.pending);
++    this.request("/updates", { update: convertBinaryDataToBase64String(update) }).catch(() => undefined);
++  };
++
++  /** Tells the screen what changed about the page itself, in the words Plane's live server uses. */
++  private tellPage({ is_locked, archived_at, access }: LiveAnswer) {
++    const before = this.page;
++    this.page = { is_locked, archived_at, access };
++    if (!before) return;
++    if (before.is_locked !== is_locked) this.emit("stateless", { payload: is_locked ? "locked" : "unlocked" });
++    if (before.access !== access) this.emit("stateless", { payload: access === 0 ? "made-public" : "made-private" });
++    if (Boolean(before.archived_at) !== Boolean(archived_at))
++      this.emit("stateless", { payload: archived_at ? "archived" : "unarchived" });
++  }
++}
++
++/** A LiveProvider under the type the editor's extensions know; it has every member of it they use. */
++export const createLiveProvider = (config: LiveConfig): HocuspocusProvider & { canEdit: boolean } =>
++  new LiveProvider(config) as unknown as HocuspocusProvider & { canEdit: boolean };

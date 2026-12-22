@@ -10,17 +10,6 @@
       "status": 200,
       "auth": {
         "mode": "required"
-      },
-      "query": {
-        "type": "object",
-        "properties": {
-          "search": {
-            "type": "string"
-          },
-          "q": {
-            "type": "string"
-          }
-        }
       }
     }
   },
@@ -40,9 +29,10 @@
       "inputs": {
         "query": "issues/search",
         "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
           "project": "${access.projectId}",
-          "search": "${request.query.search}",
-          "q": "${request.query.q}"
+          "query": "${request.query}"
         }
       }
     }

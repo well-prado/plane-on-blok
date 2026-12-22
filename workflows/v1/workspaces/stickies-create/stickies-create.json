@@ -27,13 +27,13 @@
       "inputs": {
         "query": "stickies/create",
         "params": {
+          "body": "${request.body}",
           "workspace": "${access.workspaceId}",
-          "user": "${auth.subject}",
-          "body": "${request.body}"
+          "user": "${auth.subject}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.sticky}"
 }

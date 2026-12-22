@@ -127,6 +127,30 @@ try {
   assert.deepEqual(["content-type", "content-disposition", "x-content-type-options", "content-security-policy"].map((h) => image.headers.get(h)),
     ["image/png", 'inline; filename="shown.png"', "nosniff", "default-src 'none'; sandbox"]);
   assert.equal((await file(secret)).status, 404);
+  // A visitor's image goes with their comment, and is theirs alone to take back.
+  const F = `/api/public/assets/v2/anchor/${board.anchor}`;
+  const asked = { name: "me.png", type: "image/png", size: 4, entity_type: "COMMENT_DESCRIPTION", entity_identifier: "" };
+  assert.equal(await status("POST", `${F}/`, asked, nobody), 401);
+  assert.equal(await status("POST", `${F}/`, { ...asked, type: "text/html" }, bob), 422);
+  assert.equal(await status("POST", `${F}/`, { ...asked, entity_type: "PROJECT_COVER" }, bob), 422);
+  assert.equal(await status("POST", `${F}/`, { ...asked, entity_identifier: comment.id }, bob), 404, "the comment is gone");
+  const sent = await ok("POST", `${F}/`, asked, bob);
+  assert.equal(await status("PATCH", `${F}/${sent.asset_id}/`, {}, bob), 404, "its bytes have not arrived");
+  const bytes = new FormData();
+  bytes.append("file", new Blob(["\x89PNG"], { type: "image/png" }), "me.png");
+  assert.equal((await fetch(`${base}${sent.upload_data.url}`, { method: "POST", headers: { authorization: `Bearer ${bob}` }, body: bytes })).status, 204);
+  assert.equal(await status("PATCH", `${F}/${sent.asset_id}/`, {}, bob), 204);
+  assert.equal((await file(sent.asset_id)).status, 404, "no comment shows it yet");
+  const withImage = await ok("POST", `${issue}/comments/`, { comment_html: `<p>veja</p><image-component src="${sent.asset_id}" onload="x()" id="1"></image-component>` }, bob);
+  assert.equal(withImage.comment_html, `<p>veja</p><image-component src="${sent.asset_id}"></image-component>`);
+  assert.equal(await status("POST", `${F}/${withImage.id}/bulk/`, { asset_ids: [sent.asset_id] }, bob), 204);
+  assert.equal(await status("POST", `${F}/${withImage.id}/bulk/`, { asset_ids: [sent.asset_id] }), 404, "Ada did not write it");
+  assert.equal((await file(sent.asset_id)).status, 200);
+  assert.equal(await status("DELETE", `${F}/${sent.asset_id}/`), 404, "nor sent it");
+  assert.equal(await status("DELETE", `${F}/${sent.asset_id}/`, undefined, bob), 204);
+  assert.equal((await file(sent.asset_id)).status, 404);
+  assert.equal(await status("POST", `${F}/restore/${sent.asset_id}/`, {}, bob), 204);
+  assert.equal((await file(sent.asset_id)).status, 200);
   console.log("✔ 6. A board serves the files its issues embed and no other");
 
   // 7. What the board does not show: another project's issues, archived ones, drafts

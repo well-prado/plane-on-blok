@@ -29,10 +29,14 @@
         "query": "users/activity",
         "params": {
           "workspace": "${access.workspaceId}",
-          "person": "${request.params.user_id}"
-        }
+          "user": "${auth.subject}",
+          "person": "${request.params.user_id}",
+          "cursor": "${request.query.cursor}",
+          "per_page": "${request.query.per_page}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.page}"
 }

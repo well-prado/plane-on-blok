@@ -35,5 +35,5 @@
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.logs}"
 }

@@ -40,9 +40,8 @@
         "query": "analytics/issue-counts",
         "params": {
           "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
           "project": null,
-          "x_axis": null,
-          "y_axis": null,
           "format": "${request.body.format}"
         },
         "expect": 1

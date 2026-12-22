@@ -18,7 +18,7 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "users/me",
+        "query": "users/notification-settings",
         "params": {
           "user": "${auth.subject}"
         },
@@ -26,11 +26,5 @@
       }
     }
   ],
-  "result": {
-    "property_change": true,
-    "state_change": true,
-    "comment": true,
-    "mention": true,
-    "issue_completed": true
-  }
+  "result": "${run.rows.0.settings}"
 }

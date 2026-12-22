@@ -1,0 +1,28 @@
+{
+  "id": "plane/visit@1",
+  "description": "Remembers that a person opened a work item, a page or a project, for the recents of their home page.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "workspaceId": { "type": "string" },
+      "userId": { "type": "string" },
+      "entityName": { "enum": ["issue", "page", "project"] },
+      "entityId": { "type": "string" }
+    },
+    "required": ["workspaceId", "userId", "entityName", "entityId"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": { "recorded": { "type": "boolean" } },
+    "required": ["recorded"],
+    "additionalProperties": false
+  },
+  "errors": [],
+  "effects": ["db.touch"],
+  "uses": { "modules": ["plane/db@1"] },
+  "reuse": {
+    "checked": ["db/write@1", "@blok/audit", "node search: recent visits"],
+    "why": "db/write@1 would make every read of an item a journaled run; a visit may be lost or repeated, which only db.touch says."
+  }
+}

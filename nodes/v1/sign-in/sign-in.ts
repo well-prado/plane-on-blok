@@ -8,6 +8,6 @@ export default async function execute(input: SignForm, ctx: BlokCtx) {
     return refuse(input, "invalid_credentials", "Invalid email or password.", "5065");
   }
   const answer = openSession(ctx, input, user, 200);
-  await sql`UPDATE users SET last_login_time = NOW() WHERE id = ${user.id}::uuid`;
+  await sql`UPDATE users SET last_login_time = NOW(), is_active = TRUE WHERE id = ${user.id}::uuid`;
   return answer;
 }

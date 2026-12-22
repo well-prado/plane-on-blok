@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-sweep",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "*/20 * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "due",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/due",
+        "params": {}
+      }
+    },
+    {
+      "name": "queue",
+      "node": "queue/enqueue@1",
+      "each": "${due.rows}",
+      "inputs": {
+        "queue": "webhook-deliveries",
+        "id": "${item.job}",
+        "payload": {
+          "delivery": "${item.delivery}"
+        }
+      }
+    }
+  ],
+  "result": null
+}

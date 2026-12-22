@@ -27,15 +27,15 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "views/default",
+        "query": "modules/user-props",
         "params": {
-          "ids": {
-            "module_id": "${request.params.item_id}"
-          }
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "module": "${request.params.item_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0.view}"
+  "result": "${run.rows.0.props}"
 }

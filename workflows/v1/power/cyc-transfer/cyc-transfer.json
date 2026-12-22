@@ -38,26 +38,61 @@
       "name": "target",
       "node": "db/query@1",
       "inputs": {
-        "query": "cycles/get",
+        "query": "cycles/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "body": {},
+          "action": "add",
           "cycle": "${request.body.new_cycle_id}"
         },
         "expect": 1
       }
     },
     {
+      "fail": "invalid_input",
+      "if": "${target.rows.0.problem} != null",
+      "message": "The cycle where the issues are transferred is already completed"
+    },
+    {
       "transaction": "move",
       "steps": [
         {
-          "name": "carry",
-          "node": "db/write@1",
+          "name": "open",
+          "node": "db/query@1",
           "inputs": {
-            "query": "cycles/carry-over",
+            "query": "cycles/open-items",
             "params": {
               "project": "${access.projectId}",
-              "target": "${target.rows.0.cycle.id}",
               "cycle": "${request.params.item_id}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "snapshot",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/snapshot",
+            "params": {
+              "project": "${access.projectId}",
+              "cycle": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/log-add",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "cycle": "${request.body.new_cycle_id}",
+              "body": {
+                "issues": "${open.rows.0.items}"
+              }
             }
           }
         },
@@ -65,10 +100,13 @@
           "name": "run",
           "node": "db/write@1",
           "inputs": {
-            "query": "cycles/drop-unfinished",
+            "query": "cycles/issues-add",
             "params": {
               "project": "${access.projectId}",
-              "cycle": "${request.params.item_id}"
+              "cycle": "${request.body.new_cycle_id}",
+              "body": {
+                "issues": "${open.rows.0.items}"
+              }
             }
           }
         }
@@ -76,6 +114,7 @@
     }
   ],
   "result": {
+    "message": "Success",
     "transferred": "${run.rowsAffected}"
   }
 }

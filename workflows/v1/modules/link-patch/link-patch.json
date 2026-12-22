@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-link-patch",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/module-links/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/link-problem",
+        "params": {
+          "body": "${request.body}",
+          "module": "${request.params.item_id}",
+          "link": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${check.rows.0.problem} != null",
+      "message": "${check.rows.0.problem}"
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "modules/link-update",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "body": "${request.body}",
+          "module": "${request.params.item_id}",
+          "link": "${request.params.pk}",
+          "url": "${check.rows.0.url}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.link}"
+}

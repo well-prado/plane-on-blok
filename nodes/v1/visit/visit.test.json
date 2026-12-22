@@ -1,0 +1,31 @@
+{
+  "node": "plane/visit@1",
+  "setup": [
+    { "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x')" },
+    { "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')" }
+  ],
+  "cases": [
+    {
+      "name": "the first visit",
+      "input": { "workspaceId": "00000000-0000-4000-8000-00000000000a", "userId": "00000000-0000-4000-8000-000000000001", "entityName": "issue", "entityId": "00000000-0000-4000-8000-00000000000c" },
+      "expect": {
+        "output": { "recorded": true },
+        "sql": [{ "sql": "SELECT entity_name FROM recent_visits", "rows": [{ "entity_name": "issue" }] }]
+      }
+    },
+    {
+      "name": "opened again within the minute",
+      "input": { "workspaceId": "00000000-0000-4000-8000-00000000000a", "userId": "00000000-0000-4000-8000-000000000001", "entityName": "issue", "entityId": "00000000-0000-4000-8000-00000000000c" },
+      "expect": { "output": { "recorded": false } }
+    },
+    {
+      "name": "opened again later moves it up",
+      "setup": [{ "sql": "UPDATE recent_visits SET visited_at = NOW() - INTERVAL '1 day'" }],
+      "input": { "workspaceId": "00000000-0000-4000-8000-00000000000a", "userId": "00000000-0000-4000-8000-000000000001", "entityName": "issue", "entityId": "00000000-0000-4000-8000-00000000000c" },
+      "expect": {
+        "output": { "recorded": true },
+        "sql": [{ "sql": "SELECT COUNT(*) AS visits, bool_and(visited_at > NOW() - INTERVAL '1 hour') AS now FROM recent_visits", "rows": [{ "visits": 1, "now": true }] }]
+      }
+    }
+  ]
+}

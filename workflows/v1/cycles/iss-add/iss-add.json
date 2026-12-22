@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/cycles/:item_id/cycle-issues",
-      "status": 200,
+      "status": 201,
       "auth": {
         "mode": "required"
       }
@@ -24,20 +24,59 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "cycles/issues-add",
+        "query": "cycles/guard",
         "params": {
           "project": "${access.projectId}",
-          "body": "${request.body}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "body": {},
+          "action": "add",
           "cycle": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.problem} != null",
+      "message": "${guard.rows.0.problem}"
+    },
+    {
+      "transaction": "add",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/log-add",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "cycle": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/issues-add",
+            "params": {
+              "project": "${access.projectId}",
+              "body": "${request.body}",
+              "cycle": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": {
-    "message": "Added issues to cycle",
+    "message": "success",
     "count": "${run.rowsAffected}"
   }
 }

@@ -29,10 +29,12 @@
         "query": "pages/versions",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "page": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.versions}"
 }

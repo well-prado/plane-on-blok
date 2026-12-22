@@ -1,0 +1,17 @@
+diff --git a/apps/web/services/api.service.ts b/apps/web/services/api.service.ts
+index 59dacf4..c0585b0 100644
+--- a/apps/web/services/api.service.ts
++++ b/apps/web/services/api.service.ts
+@@ -55,6 +55,12 @@ export abstract class APIService {
+             );
+           }
+         }
++        // The BLOK port answers { error: code, message: text } and the screens show `error`: give them the
++        // text, or nothing for a database's own words, so that they fall back to theirs.
++        const refused = error.response?.data;
++        if (typeof refused?.message === "string" && typeof refused.error === "string") {
++          error.response.data = { ...refused, code: refused.error, error: refused.error.startsWith("sql_") ? undefined : refused.message };
++        }
+         return Promise.reject(error);
+       }
+     );

@@ -27,16 +27,15 @@
       "inputs": {
         "query": "stickies/list",
         "params": {
+          "cursor": "${request.query.cursor}",
+          "per_page": "${request.query.per_page}",
+          "query": "${request.query.query}",
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": {
-    "results": "${run.rows.0.stickies}",
-    "total_results": "${run.rows.0.total}",
-    "next_page_results": false,
-    "prev_page_results": false
-  }
+  "result": "${run.rows.0.page}"
 }

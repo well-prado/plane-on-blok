@@ -31,9 +31,10 @@
         "params": {
           "project": "${access.projectId}",
           "comment": "${request.params.comment_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.reactions}"
 }

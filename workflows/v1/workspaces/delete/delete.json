@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspaces-delete",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "transaction": "drop",
+      "steps": [
+        {
+          "name": "last",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/forget-last",
+            "params": {
+              "workspace": "${access.workspaceId}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/delete",
+            "params": {
+              "workspace": "${access.workspaceId}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

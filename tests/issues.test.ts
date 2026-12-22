@@ -49,8 +49,11 @@ try {
   // Its history says each change, one line per field; dragging the card says nothing.
   await answer(200, "PATCH", I, { sort_order: 5 });
   const history = (await answer(200, "GET", `${I}/history`)).map((a: any) => [a.verb, a.field, a.old_value, a.new_value]);
-  assert.deepEqual(history.filter((a: any) => a[1] !== "issue" && a[1] !== "state"), [
-    ["updated", "priority", "high", "urgent"], ["updated", "name", "Login", "Sign-in"], ["updated", "target_date", "2027-01-10", null],
+  // The lines the official API writes.
+  assert.deepEqual(history.filter((a: any) => a[1] !== "state").map((a: any) => a.map((v: any) => v ?? "null").join(" | ")).sort(), [
+    "created | null | null | null", "removed | estimate_points | 3 | null",
+    "updated | assignees |  | Ada", "updated | assignees | Ada | ", "updated | name | Login | Sign-in",
+    "updated | parent | CORE-2 | ", "updated | priority | high | urgent", "updated | target_date | 2027-01-10 | ",
   ]);
   assert.deepEqual(history.filter((a: any) => a[1] === "state").map((a: any) => a[3]), ["In Progress", "Done", "Backlog"]);
 
@@ -63,13 +66,13 @@ try {
   await answer(200, "PATCH", I, { parent_id: parent });
   const children = await answer(200, "GET", `${P}/issues/${parent}/sub-issues`);
   assert.deepEqual([children.sub_issues.map((i: any) => i.id), children.state_distribution], [[made.id], { backlog: [made.id] }]);
-  await answer(200, "POST", `${I}/issue-relation`, { relation_type: "blocked_by", issues: [parent, crypto.randomUUID()] });
-  await answer(200, "POST", `${I}/issue-relation`, { relation_type: "blocked_by", issues: [parent] });
+  await answer(201, "POST", `${I}/issue-relation`, { relation_type: "blocked_by", issues: [parent, crypto.randomUUID()] });
+  await answer(201, "POST", `${I}/issue-relation`, { relation_type: "blocked_by", issues: [parent] });
   await answer(422, "POST", `${I}/issue-relation`, { relation_type: "likes", issues: [parent] });
   const relations = await answer(200, "GET", `${I}/issue-relation`);
   assert.deepEqual([relations.blocked_by.map((i: any) => i.id), relations.blocking], [[parent], []]);
   const link = await answer(201, "POST", `${I}/issue-links`, { url: "https://example.com" });
-  assert.equal(link.title, "https://example.com");
+  assert.equal(link.title, "");
   await answer(422, "POST", `${I}/issue-links`, { url: "javascript:alert(1)" });
   await answer(204, "DELETE", `${I}/issue-links/${link.id}`);
   assert.deepEqual(await answer(200, "GET", `${I}/issue-links`), []);
@@ -77,6 +80,8 @@ try {
   // A comment, then the end: archived, then gone. An id that names nothing is 404 everywhere.
   const comment = await answer(201, "POST", `${I}/comments`, { comment_html: "<p>hi</p>" });
   assert.deepEqual([comment.comment_stripped, comment.actor_detail.id, comment.comment_reactions], ["hi", userId, []]);
+  await answer(400, "POST", `${I}/archive`); // only what is finished is put away
+  await answer(200, "PATCH", I, { state_id: inGroup("completed") });
   assert.ok((await answer(200, "POST", `${I}/archive`)).archived_at);
   await answer(204, "DELETE", I);
   for (const id of [made.id, "zzz"]) {

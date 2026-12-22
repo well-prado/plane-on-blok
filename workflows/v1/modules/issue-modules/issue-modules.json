@@ -1,0 +1,104 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-issue-modules",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/modules",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/asked",
+        "params": {
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-add",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": "${asked.rows.0.modules}",
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/issues-add",
+            "params": {
+              "project": "${access.projectId}",
+              "modules": "${asked.rows.0.modules}",
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "unlog",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": "${asked.rows.0.removed}",
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "gone",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/issues-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "modules": "${asked.rows.0.removed}",
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "message": "success"
+  }
+}

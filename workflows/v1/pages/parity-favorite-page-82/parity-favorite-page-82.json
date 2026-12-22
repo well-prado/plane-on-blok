@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/favorite-pages/:page_id",
-      "status": 200,
+      "status": 204,
       "auth": {
         "mode": "required"
       }
@@ -24,32 +24,21 @@
       }
     },
     {
-      "name": "page",
-      "node": "db/query@1",
-      "inputs": {
-        "query": "pages/find-any",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "page": "${request.params.page_id}"
-        },
-        "expect": 1
-      }
-    },
-    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
-        "query": "favorites/add-page",
+        "query": "favorites/create",
         "params": {
-          "project": "${access.projectId}",
+          "workspace": "${access.workspaceId}",
           "user": "${auth.subject}",
-          "page": "${request.params.page_id}"
-        }
+          "body": {
+            "entity_type": "page",
+            "entity_identifier": "${request.params.page_id}"
+          }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": {
-    "page_id": "${request.params.page_id}",
-    "is_favorite": true
-  }
+  "result": null
 }

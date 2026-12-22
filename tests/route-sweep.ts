@@ -40,15 +40,23 @@ async function fixtures(p: Plane) {
   const pages = await id(`${proj}/pages`, { name: "Page" });
   await p.call("PATCH", `${proj}/pages/${pages}/description`, { description_html: "<p>v2</p>" });
   const workspace: string = (await p.call("GET", ws)).json.id;
-  const notification = crypto.randomUUID(); // nothing in the port creates one yet
+  const notification = crypto.randomUUID(); // its own, sent to the caller, whom nothing they do notifies
   await p.sql`INSERT INTO notifications (id, workspace_id, receiver_id, title) VALUES (${notification}, ${workspace}, ${p.userId}, 'Hi')`;
   const board = await make(`${proj}/project-deploy-boards/`, { anchor: "core-public" });
   const shown = await make(`/api/public/anchor/core-public/issues/${issue}/comments/`, { comment_html: "<p>hi</p>" });
   const asset = await id(`/api/assets/v2/workspaces/${p.slug}/projects/${p.projectId}`, { name: "a.txt", type: "text/plain", content: "a" });
   const image = await id("/api/assets/v2/user-assets", { name: "me.png", type: "image/png", content: "a", entity_type: "USER_AVATAR" });
   await p.call("PATCH", `${proj}/issues/${issue}`, { description_html: `<img src="${asset}">` });
+  const estimate = await make(`${proj}/estimates`, { estimate: { name: "Points", type: "points" }, estimate_points: [{ key: 1, value: "1" }] });
+  const module = await id(`${proj}/modules`, { name: "Module" });
+  const comment = await id(`${proj}/issues/${issue}/comments`, { comment_html: "<p>hi</p>" });
+  await make(`${proj}/comments/${comment}/reactions`, { reaction: "1f680" });
+  const described = (await p.call("GET", `${proj}/work-items/${issue}/description-versions`)).json;
   return {
     issue,
+    described: described.results[0].id as string,
+    link: await id(`${proj}/issues/${issue}/issue-links`, { url: "https://example.com" }),
+    attachment: await id(`${proj}/issues/${issue}/issue-attachments`, { name: "b.txt", type: "text/plain", content: "b" }),
     board: board.id as string,
     publicComment: shown.id as string,
     asset,
@@ -61,12 +69,18 @@ async function fixtures(p: Plane) {
     apiToken: await id(`${ws}/api-tokens`, { label: "Sweep" }), // its own: the sweep deletes it, which ends its access
     intake: await id(`${proj}/intake-issues`, { issue: { name: "Intake" } }),
     cycles: await id(`${proj}/cycles`, { name: "Sprint", start_date: "2026-01-01", end_date: "2026-01-14" }),
-    modules: await id(`${proj}/modules`, { name: "Module" }),
     views: await id(`${proj}/views`, { name: "View" }),
     states: (Array.isArray(states) ? states : Object.values(states).flat())[1].id,
     labels: await id(`${proj}/issue-labels`, { name: "Bug" }),
-    estimates: await id(`${proj}/project-estimates`, { estimate: { name: "Points", type: "points" }, estimate_points: [{ key: 1, value: "1" }] }),
-    comment: await id(`${proj}/issues/${issue}/comments`, { comment_html: "<p>hi</p>" }),
+    estimates: estimate.id as string,
+    estimatePoint: estimate.points[0].id as string,
+    modules: module,
+    moduleLink: await id(`${proj}/modules/${module}/module-links`, { url: "https://example.com" }),
+    favorite: await id(`${ws}/user-favorites`, { entity_type: "folder", name: "Folder" }),
+    workspaceView: await id(`${ws}/views`, { name: "Everything" }),
+    comment,
+    quickLink: await id(`${ws}/quick-links`, { url: "https://example.com" }),
+    invite: (await make(`${ws}/invitations`, { emails: [{ email: "new@acme.dev", role: 5 }] })).invitations[0].id as string,
     webhooks: await id(`${ws}/webhooks`, { url: "https://example.com/hook" }),
     drafts: await id(`${ws}/draft-issues`, { project_id: p.projectId, name: "Draft" }),
     exported: await id(`${ws}/export-issues`, { project: [p.projectId] }),
@@ -79,9 +93,10 @@ function fill(path: string, p: Plane, ids: Ids): string {
     const at = path.split(`/:${name}`)[0].split("/").pop() ?? "";
     const byFolder: Record<string, string> = {
       cycles: ids.cycles, "archived-cycles": ids.cycles, modules: ids.modules, "archived-modules": ids.modules,
-      pages: ids.pages, views: ids.views, states: ids.states, "issue-labels": ids.labels, webhooks: ids.webhooks,
+      pages: ids.pages, views: path.includes("/projects/") ? ids.views : ids.workspaceView, "module-links": ids.moduleLink, "user-favorites": ids.favorite, states: ids.states, "issue-labels": ids.labels, webhooks: ids.webhooks,
       "draft-issues": ids.drafts, comments: ids.comment, members: p.userId,
-      versions: ids.version, stickies: ids.sticky, "api-tokens": ids.apiToken, notifications: ids.notification,
+      versions: path.includes("/pages/") ? ids.version : ids.described, "description-versions": ids.described,
+      "issue-links": ids.link, "issue-attachments": ids.attachment, attachments: ids.attachment, stickies: ids.sticky, "quick-links": ids.quickLink, invitations: ids.invite, "api-tokens": ids.apiToken, notifications: ids.notification,
       "inbox-issues": ids.intake, "intake-issues": ids.intake, "project-deploy-boards": ids.board, ":project_id": ids.asset,
     };
     return byFolder[at] ?? ids.issue;
@@ -89,7 +104,7 @@ function fill(path: string, p: Plane, ids: Ids): string {
   const values: Record<string, string> = {
     slug: p.slug, project_id: p.projectId, issue_id: ids.issue, work_item_id: ids.issue, user_id: p.userId,
     member_id: p.userId, subscriber_id: p.userId, workspace_id: ids.workspace, asset_id: /\/(static|user-assets)\//.test(path) ? ids.image : ids.asset, asset_key: ids.asset,
-    export_id: ids.exported, anchor: "core-public", estimate_id: ids.estimates, comment_id: path.startsWith("/api/public/") ? ids.publicComment : ids.comment, page_id: ids.pages,
+    export_id: ids.exported, anchor: "core-public", estimate_id: ids.estimates, estimate_point_id: ids.estimatePoint, comment_id: path.startsWith("/api/public/") ? ids.publicComment : ids.comment, page_id: ids.pages,
     module_id: ids.modules, cycle_id: ids.cycles, view_id: ids.views, webhook_id: ids.webhooks, draft_id: ids.drafts,
     key: "recents", work_item_identifier: "CORE-1", reaction_code: "1f680",
   };

@@ -37,7 +37,7 @@ try {
 
   // An intake waits in Triage; accepting it moves its work item to the project's default state, declining does not.
   const states = Object.fromEntries((await answer(200, "GET", `${P}/states`)).map((s: any) => [s.id, s]));
-  const item = await answer(201, "POST", `${P}/intake-issues`, { issue: { name: "Broken, \"really\"", priority: "high" } });
+  const item = await answer(200, "POST", `${P}/intake-issues`, { issue: { name: "Broken, \"really\"", priority: "high" } });
   // Triage is not among the states a board shows.
   assert.deepEqual([item.status, item.issue.state_id in states, item.issue.name], [-2, false, "Broken, \"really\""]);
   await answer(422, "PATCH", `${P}/intake-issues/${item.id}`, { status: 7 });

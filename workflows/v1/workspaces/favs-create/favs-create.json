@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/user-favorites",
-      "status": 201,
+      "status": 200,
       "auth": {
         "mode": "required"
       }
@@ -35,5 +35,5 @@
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.favorite}"
 }

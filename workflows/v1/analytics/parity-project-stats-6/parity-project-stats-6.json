@@ -28,10 +28,14 @@
       "inputs": {
         "query": "analytics/projects",
         "params": {
-          "workspace": "${access.workspaceId}"
-        }
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "ids": "${request.query.project_ids}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.projects}"
 }
