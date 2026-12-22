@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pw-page-lock",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/lock",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/lock",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}",
+          "locked": true
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

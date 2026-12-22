@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-user-activity-export-130@1",
+  "description": "POST /api/workspaces/:slug/user-activity/:user_id/export (Brain parity: ExportWorkspaceUserActivityEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/user-activity/:user_id/export",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/activity-count",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "person": "${request.params.user_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "status": "ready",
+    "count": "${run.rows.0.count}"
+  }
+}

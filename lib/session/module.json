@@ -1,0 +1,1 @@
+{ "id": "plane/session@1", "uses": { "modules": ["plane/db@1"] }, "description": "A Plane sign-in: password hashes, the session and CSRF cookies, and the two ways to answer it (JSON for an API client, a redirect for a browser's form)." }

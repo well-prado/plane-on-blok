@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "ws-home-prefs",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/home-preferences",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    }
+  ],
+  "result": [
+    {
+      "key": "my_stickies",
+      "is_enabled": true,
+      "config": {},
+      "sort_order": 997
+    },
+    {
+      "key": "recents",
+      "is_enabled": true,
+      "config": {},
+      "sort_order": 998
+    },
+    {
+      "key": "quick_links",
+      "is_enabled": true,
+      "config": {},
+      "sort_order": 999
+    }
+  ]
+}

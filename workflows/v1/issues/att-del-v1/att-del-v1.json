@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-att-del-v1",
+  "description": "Deletes a work item's file (Plane's older route).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-attachments/:pk",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "file",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/attachment-removable",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "attachment": "${request.params.pk}",
+          "user": "${auth.subject}",
+          "role": "${access.role}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${file.rows.0.allowed} != true",
+      "message": "Only who sent the file, or an admin, can delete it."
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "attachment",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/attachment-delete",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "attachment": "${request.params.pk}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "asset",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "assets/delete",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "asset": "${request.params.pk}",
+              "user": "${auth.subject}",
+              "role": "${access.role}",
+              "project": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

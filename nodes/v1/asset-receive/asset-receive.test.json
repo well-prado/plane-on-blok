@@ -1,0 +1,194 @@
+{
+  "node": "plane/asset-receive@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash, display_name) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x', 'Ada'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x', 'Bob')"
+    },
+    {
+      "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')"
+    },
+    {
+      "sql": "INSERT INTO states (id, workspace_id, project_id, name, color, state_group) VALUES ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', 'Todo', '#000', 'unstarted')"
+    },
+    {
+      "sql": "INSERT INTO issues (id, workspace_id, project_id, state_id, sequence_id, name) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000e', 1, 'x')"
+    },
+    {
+      "sql": "INSERT INTO file_assets (id, workspace_id, project_id, issue_id, user_id, filename, content_type, disk_path, is_uploaded) VALUES ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-000000000001', 'a.txt', 'text/plain', 'db:file_assets/00000000-0000-4000-8000-000000000011', FALSE)"
+    },
+    {
+      "sql": "INSERT INTO file_assets (id, workspace_id, project_id, issue_id, user_id, filename, content_type, disk_path, is_uploaded) VALUES ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-000000000001', 'a.txt', 'text/plain', 'db:file_assets/00000000-0000-4000-8000-000000000012', FALSE)"
+    },
+    {
+      "sql": "INSERT INTO file_assets (id, workspace_id, project_id, issue_id, user_id, filename, content_type, disk_path, is_uploaded) VALUES ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-000000000001', 'a.txt', 'text/plain', 'db:file_assets/00000000-0000-4000-8000-000000000013', TRUE)"
+    },
+    {
+      "sql": "INSERT INTO file_assets (id, workspace_id, project_id, issue_id, user_id, filename, content_type, disk_path, is_uploaded) VALUES ('00000000-0000-4000-8000-000000000014', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-000000000001', 'a.txt', 'text/plain', 'db:file_assets/00000000-0000-4000-8000-000000000014', FALSE)"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the announced file is kept and joins the work item",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "assetId": "00000000-0000-4000-8000-000000000011",
+        "body": {
+          "file": {
+            "filename": "a.txt",
+            "contentType": "text/plain",
+            "base64": "aGk="
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "size": 2
+        },
+        "sql": [
+          {
+            "sql": "SELECT convert_from(content, 'UTF8') AS text, is_uploaded, size_bytes FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000011'",
+            "rows": [
+              {
+                "text": "hi",
+                "is_uploaded": true,
+                "size_bytes": 2
+              }
+            ]
+          },
+          {
+            "sql": "SELECT filename, issue_id, storage_key FROM issue_attachments WHERE id = '00000000-0000-4000-8000-000000000011'",
+            "rows": [
+              {
+                "filename": "a.txt",
+                "issue_id": "00000000-0000-4000-8000-00000000000d",
+                "storage_key": "/api/assets/v2/download/00000000-0000-4000-8000-000000000011/"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "only its sender fills it",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000012",
+        "body": {
+          "file": {
+            "filename": "a.txt",
+            "contentType": "text/plain",
+            "base64": "aGk="
+          }
+        }
+      },
+      "expect": {
+        "error": "not_found",
+        "sql": [
+          {
+            "sql": "SELECT is_uploaded FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000012'",
+            "rows": [
+              {
+                "is_uploaded": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a file already sent is not replaced",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "assetId": "00000000-0000-4000-8000-000000000013",
+        "body": {
+          "file": {
+            "filename": "a.txt",
+            "contentType": "text/plain",
+            "base64": "aGk="
+          }
+        }
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "a body with no file",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "assetId": "00000000-0000-4000-8000-000000000012",
+        "body": {
+          "name": "a.txt"
+        }
+      },
+      "expect": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a bucket that does not answer leaves the file waiting",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "assetId": "00000000-0000-4000-8000-000000000014",
+        "body": {
+          "file": {
+            "filename": "a.txt",
+            "contentType": "text/plain",
+            "base64": "aGk="
+          }
+        }
+      },
+      "connections": {
+        "storage": {
+          "endpoint": "http://127.0.0.1:9",
+          "bucket": "b",
+          "accessKeyId": "k",
+          "secretAccessKey": "s"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable",
+        "sql": [
+          {
+            "sql": "SELECT is_uploaded FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000014'",
+            "rows": [
+              {
+                "is_uploaded": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "generate": {
+    "type": "object",
+    "properties": {
+      "actorId": {
+        "const": "00000000-0000-4000-8000-000000000001"
+      },
+      "assetId": {
+        "const": "00000000-0000-4000-8000-000000000011"
+      },
+      "body": {
+        "const": {
+          "file": {
+            "filename": "a.txt",
+            "contentType": "text/plain",
+            "base64": "aGk="
+          }
+        }
+      }
+    },
+    "required": [
+      "actorId",
+      "assetId",
+      "body"
+    ],
+    "additionalProperties": false
+  }
+}

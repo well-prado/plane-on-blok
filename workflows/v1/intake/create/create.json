@@ -1,0 +1,139 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "intake-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/intake-issues",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issue": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description_html": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "priority": {
+                "enum": [
+                  "urgent",
+                  "high",
+                  "medium",
+                  "low",
+                  "none",
+                  "",
+                  null
+                ]
+              }
+            }
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "enum": [
+              "urgent",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "",
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "number",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/next-number",
+            "params": {
+              "project": "${access.projectId}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "intake/issue-create",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "number": "${number.rows.0.number}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "intake/create",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "issue": "${made.rows.0.id}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.item}"
+}

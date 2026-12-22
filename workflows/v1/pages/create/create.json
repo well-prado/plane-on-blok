@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pages-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "access": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/create",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

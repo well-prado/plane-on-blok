@@ -1,0 +1,1 @@
+{ "id": "plane/db@1", "description": "What every Plane node shares: the project database as a tagged template over ctx.sql, declared failures, role numbers, and the user shape the web app reads." }

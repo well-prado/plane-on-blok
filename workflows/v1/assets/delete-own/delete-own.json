@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "asset-delete-own",
+  "description": "Deletes a person's own avatar or cover.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/assets/v2/user-assets/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/delete-own",
+        "params": {
+          "asset": "${request.params.asset_id}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

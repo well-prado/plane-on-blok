@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pages-patch",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_locked": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/get",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/update",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}",
+          "body": "${request.body}"
+        }
+      }
+    },
+    {
+      "fail": "page_locked",
+      "if": "${run.rowsAffected} == 0",
+      "message": "The page is locked."
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

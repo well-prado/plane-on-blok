@@ -1,0 +1,41 @@
+{
+  "node": "plane/access@1",
+  "setup": [
+    { "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x')" },
+    { "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')" },
+    { "sql": "INSERT INTO workspace_members (id, workspace_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 15)" },
+    { "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')" }
+  ],
+  "cases": [
+    {
+      "name": "a member of the workspace",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "minRole": "member" },
+      "expect": { "output": { "workspaceId": "00000000-0000-4000-8000-00000000000a", "projectId": null, "role": 15 } }
+    },
+    {
+      "name": "and of one of its projects",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000000C" },
+      "expect": { "output": { "projectId": "00000000-0000-4000-8000-00000000000c" } }
+    },
+    {
+      "name": "a role below the asked one",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "minRole": "admin" },
+      "expect": { "error": "forbidden" }
+    },
+    {
+      "name": "someone outside the workspace",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000002", "slug": "acme" },
+      "expect": { "error": "forbidden" }
+    },
+    {
+      "name": "no such workspace",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "nope" },
+      "expect": { "error": "workspace_not_found" }
+    },
+    {
+      "name": "no such project, by an id that is not a UUID",
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "projectId": "zzz" },
+      "expect": { "error": "project_not_found" }
+    }
+  ]
+}

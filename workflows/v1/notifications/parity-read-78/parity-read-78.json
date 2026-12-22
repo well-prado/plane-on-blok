@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/notifications/parity-read-78@1",
+  "description": "POST /api/workspaces/:slug/users/notifications/:pk/read (Brain parity: NotificationViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/users/notifications/:pk/read",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "notifications/read",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "notification": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0}"
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "backlog",
+              "planned",
+              "in-progress",
+              "paused",
+              "completed",
+              "cancelled",
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "modules/create",
+        "params": {
+          "project": "${access.projectId}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.module}"
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pw-drafts-promote",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/draft-issues/:item_id/to-issue",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "drafts/promote",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "draft": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

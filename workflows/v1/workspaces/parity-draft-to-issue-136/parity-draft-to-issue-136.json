@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-draft-to-issue-136@1",
+  "description": "POST /api/workspaces/:slug/draft-to-issue/:draft_id (Brain parity: WorkspaceDraftIssueViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/draft-to-issue/:draft_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "drafts/promote",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "draft": "${request.params.draft_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

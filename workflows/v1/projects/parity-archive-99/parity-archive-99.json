@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/projects/parity-archive-99@1",
+  "description": "POST /api/workspaces/:slug/projects/:project_id/archive (Brain parity: ProjectArchiveUnarchiveEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/archive",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/archive",
+        "params": {
+          "project": "${access.projectId}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0}"
+}

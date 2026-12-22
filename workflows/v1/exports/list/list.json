@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "exp-list",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/export-issues",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "exports/list",
+        "params": {
+          "workspace": "${access.workspaceId}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "results": "${run.rows.0.exports}",
+    "total_results": "${run.rows.0.total}"
+  }
+}

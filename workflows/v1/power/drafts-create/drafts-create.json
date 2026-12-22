@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pw-drafts-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/draft-issues",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "project_id"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.body.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "next",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/next-number",
+            "params": {
+              "project": "${access.projectId}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "drafts/create",
+            "params": {
+              "project": "${access.projectId}",
+              "workspace": "${access.workspaceId}",
+              "number": "${next.rows.0.number}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

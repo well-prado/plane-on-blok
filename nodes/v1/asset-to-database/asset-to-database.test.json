@@ -1,0 +1,71 @@
+{
+  "node": "plane/asset-to-database@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO file_assets (id, filename, content_type, size_bytes, disk_path, content) VALUES ('00000000-0000-4000-8000-000000000001', 'a.png', 'image/png', 2, 'db:1', 'hi'), ('00000000-0000-4000-8000-000000000002', 'b.png', 'image/png', 2, 'bucket:k', NULL)"
+    }
+  ],
+  "cases": [
+    {
+      "name": "files left in the bucket and no connection to read them",
+      "input": {
+        "limit": 10
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "a file the bucket does not answer stays as it was",
+      "input": {
+        "limit": 10
+      },
+      "connections": {
+        "storage": {
+          "endpoint": "http://127.0.0.1:9",
+          "bucket": "b",
+          "accessKeyId": "k",
+          "secretAccessKey": "s"
+        }
+      },
+      "expect": {
+        "output": {
+          "moved": 0,
+          "left": 1,
+          "failed": [
+            "00000000-0000-4000-8000-000000000002"
+          ]
+        },
+        "sql": [
+          {
+            "sql": "SELECT disk_path, content IS NULL AS empty FROM file_assets WHERE filename = 'b.png'",
+            "rows": [
+              {
+                "disk_path": "bucket:k",
+                "empty": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "no connection and nothing left in the bucket",
+      "input": {
+        "limit": 10
+      },
+      "setup": [
+        {
+          "sql": "DELETE FROM file_assets WHERE filename = 'b.png'"
+        }
+      ],
+      "expect": {
+        "output": {
+          "moved": 0,
+          "left": 0,
+          "failed": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    name: API tests on Postgres 16
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    env:
+      PLANE_TEST_PG: postgres://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - name: Take blokctl from its image
+        run: |
+          image=$(sed -n 's/^ARG BLOKCTL_IMAGE=//p' Dockerfile)
+          id=$(docker create "$image")
+          sudo docker cp "$id:/usr/local/bin/blokctl" /usr/local/bin/blokctl
+          blokctl --version
+      - run: blokctl check
+      - name: Every test file against its own database
+        run: sh tests/run.sh
+
+  image:
+    name: Image, sign-up and first work item in a browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start
+        run: |
+          echo "BLOK_JWT_SECRET=$(openssl rand -hex 32)" > .env
+          docker compose up --build --detach --wait --wait-timeout 180
+          docker compose stats --no-stream
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Use it in a browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/browser.mjs
+      - if: failure()
+        run: docker compose logs --tail 200

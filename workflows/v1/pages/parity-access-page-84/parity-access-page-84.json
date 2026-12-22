@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/pages/parity-access-page-84@1",
+  "description": "POST /api/workspaces/:slug/projects/:project_id/pages/:item_id/access (Brain parity: PageViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/access",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/share",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0}"
+}

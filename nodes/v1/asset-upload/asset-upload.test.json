@@ -1,0 +1,200 @@
+{
+  "node": "plane/asset-upload@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash, display_name) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'scrypt$00112233445566778899aabbccddeeff$76f573ebd5bbe9f793922a418009b97b6b34f5aa7c9823a9cded4e682e2d111f', 'Ada')"
+    },
+    {
+      "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the file of a form",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "workspaceId": "00000000-0000-4000-8000-00000000000a",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "body": {
+          "asset": {
+            "filename": "my photo.png",
+            "contentType": "image/png",
+            "base64": "aGk="
+          }
+        }
+      },
+      "expect": {
+        "output": {
+          "attributes": {
+            "name": "my_photo.png",
+            "type": "image/png",
+            "size": 2
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT convert_from(content, 'UTF8') AS text, issue_id FROM file_assets",
+            "rows": [
+              {
+                "text": "hi",
+                "issue_id": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text sent as JSON, for no workspace",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "workspaceId": null,
+        "body": {
+          "name": "a.txt",
+          "type": "text/plain",
+          "content": "olá"
+        }
+      },
+      "expect": {
+        "output": {
+          "attributes": {
+            "name": "a.txt",
+            "type": "text/plain",
+            "size": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "a file on an issue is its attachment",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "workspaceId": "00000000-0000-4000-8000-00000000000a",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "issueId": "00000000-0000-4000-8000-00000000000d",
+        "body": {
+          "name": "a.txt",
+          "content": "a"
+        }
+      },
+      "setup": [
+        {
+          "sql": "INSERT INTO states (id, workspace_id, project_id, name, color, state_group) VALUES ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', 'Todo', '#000', 'unstarted')"
+        },
+        {
+          "sql": "INSERT INTO issues (id, workspace_id, project_id, state_id, sequence_id, name) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000e', 1, 'x')"
+        }
+      ],
+      "expect": {
+        "output": {
+          "is_uploaded": true
+        },
+        "sql": [
+          {
+            "sql": "SELECT filename, issue_id FROM issue_attachments",
+            "rows": [
+              {
+                "filename": "a.txt",
+                "issue_id": "00000000-0000-4000-8000-00000000000d"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a cover only named waits for its bytes, in the project it names",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "workspaceId": "00000000-0000-4000-8000-00000000000a",
+        "body": {
+          "name": "cover.jpg",
+          "type": "image/jpeg",
+          "size": 9,
+          "entity_type": "PROJECT_COVER",
+          "entity_identifier": "00000000-0000-4000-8000-00000000000c"
+        }
+      },
+      "expect": {
+        "output": {
+          "is_uploaded": false,
+          "attributes": {
+            "name": "cover.jpg",
+            "type": "image/jpeg",
+            "size": 9
+          }
+        },
+        "sql": [
+          {
+            "sql": "SELECT is_uploaded, project_id, content FROM file_assets WHERE filename = 'cover.jpg'",
+            "rows": [
+              {
+                "is_uploaded": false,
+                "project_id": "00000000-0000-4000-8000-00000000000c",
+                "content": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "one too large is not named",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "workspaceId": "00000000-0000-4000-8000-00000000000a",
+        "body": {
+          "name": "a.jpg",
+          "size": 5242881
+        }
+      },
+      "expect": {
+        "error": "invalid_input",
+        "sql": [
+          {
+            "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'a.jpg'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a bucket that does not answer leaves no row",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "body": {
+          "name": "late.txt",
+          "content": "a"
+        }
+      },
+      "connections": {
+        "storage": {
+          "endpoint": "http://127.0.0.1:9",
+          "bucket": "b",
+          "accessKeyId": "k",
+          "secretAccessKey": "s"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable",
+        "sql": [
+          {
+            "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'late.txt'",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

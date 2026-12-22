@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "auth-email-check",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/auth/email-check",
+      "status": 200,
+      "auth": {
+        "mode": "public"
+      },
+      "rateLimit": {
+        "limit": 20,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "auth/email-check",
+        "params": {
+          "email": "${request.body.email}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "existing": "${run.rows.0.existing}",
+    "status": "CREDENTIAL"
+  }
+}

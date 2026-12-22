@@ -1,0 +1,9 @@
+.git
+**/node_modules
+.blok/*.secret.json
+.blok/*.sqlite*
+.blok/uploads
+public
+tools
+tests
+Dockerfile*

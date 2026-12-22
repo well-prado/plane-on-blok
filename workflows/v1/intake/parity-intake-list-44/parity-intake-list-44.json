@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/intake/parity-intake-list-44@1",
+  "description": "GET /api/workspaces/:slug/projects/:project_id/inboxes (Brain parity: IntakeViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/inboxes",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    }
+  ],
+  "result": [
+    {
+      "id": "${access.projectId}",
+      "name": "Intake",
+      "project": "${access.projectId}",
+      "workspace": "${access.workspaceId}",
+      "is_default": true,
+      "description": "Project intake triage queue"
+    }
+  ]
+}

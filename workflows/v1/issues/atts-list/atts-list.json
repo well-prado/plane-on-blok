@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-atts-list",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-attachments",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/find",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/attachments",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}"
+        }
+      }
+    }
+  ],
+  "result": "${run.rows}"
+}

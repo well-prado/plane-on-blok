@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/intake/parity-intake-desc-versions-46@1",
+  "description": "GET /api/workspaces/:slug/projects/:project_id/intake-work-items/:work_item_id/description-versions (Brain parity: IntakeWorkItemDescriptionVersionEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/intake-work-items/:work_item_id/description-versions",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    }
+  ],
+  "result": []
+}

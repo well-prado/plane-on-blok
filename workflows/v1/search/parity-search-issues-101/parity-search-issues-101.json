@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/search/parity-search-issues-101@1",
+  "description": "GET /api/workspaces/:slug/projects/:project_id/search-issues (Brain parity: IssueSearchEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/search-issues",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/search",
+        "params": {
+          "project": "${access.projectId}",
+          "search": "${request.query.search}",
+          "q": "${request.query.q}"
+        }
+      }
+    }
+  ],
+  "result": "${run.rows}"
+}

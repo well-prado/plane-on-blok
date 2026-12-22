@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-activities",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/history",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "activity_type": {
+            "type": "string"
+          },
+          "created_at__gt": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/history",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "type": "${request.query.activity_type}",
+          "since": "${request.query.created_at__gt}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.history}"
+}

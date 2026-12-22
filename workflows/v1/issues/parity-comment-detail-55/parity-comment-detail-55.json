@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/issues/parity-comment-detail-55@1",
+  "description": "GET /api/workspaces/:slug/projects/:project_id/issues/:issue_id/comments/:pk (Brain parity: IssueCommentViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/comments/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "comments/get",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "comment": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.comment}"
+}

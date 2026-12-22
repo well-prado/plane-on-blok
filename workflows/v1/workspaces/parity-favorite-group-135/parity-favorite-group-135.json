@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-favorite-group-135@1",
+  "description": "GET /api/workspaces/:slug/user-favorites/:item_id/group (Brain parity: WorkspaceFavoriteGroupEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/user-favorites/:item_id/group",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "favorites/of-group",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "folder": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.favorites}"
+}

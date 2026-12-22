@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-list-v1",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:slug/projects/:project_id/issues",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "per_page": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "state_group": {
+            "type": "string"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/page",
+        "params": {
+          "project": "${access.projectId}",
+          "per_page": "${request.query.per_page}",
+          "cursor": "${request.query.cursor}",
+          "priority": "${request.query.priority}",
+          "state": "${request.query.state}",
+          "state_group": "${request.query.state_group}",
+          "group_by": "${request.query.group_by}",
+          "group_id": "${request.query.group_id}",
+          "layout": "${request.query.layout}",
+          "archived": false
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

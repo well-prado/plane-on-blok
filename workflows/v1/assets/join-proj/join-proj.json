@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "asset-join-proj",
+  "description": "Files sent before their project existed join it, and a cover among them becomes the project's.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/workspaces/:slug/projects/:project_id/:pk/bulk",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "asset_ids"
+        ],
+        "properties": {
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "join",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "assets/join-project",
+            "params": {
+              "assets": "${request.body.asset_ids}",
+              "project": "${access.projectId}",
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "cover",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "assets/use-cover",
+            "params": {
+              "assets": "${request.body.asset_ids}",
+              "workspace": "${access.workspaceId}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

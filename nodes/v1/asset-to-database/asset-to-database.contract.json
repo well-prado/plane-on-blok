@@ -1,0 +1,72 @@
+{
+  "id": "plane/asset-to-database@1",
+  "description": "Copies files kept in the bucket of the `storage` connection back into Postgres, a few per call, so the bucket can be turned off. The bucket keeps its copies.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      }
+    },
+    "required": [
+      "limit"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "moved": {
+        "type": "integer"
+      },
+      "left": {
+        "description": "Files still only in the bucket, the failed ones included.",
+        "type": "integer"
+      },
+      "failed": {
+        "description": "Files the bucket did not answer whole; they stay as they were.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "moved",
+      "left",
+      "failed"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "effects": [
+    "db",
+    "s3.read"
+  ],
+  "uses": {
+    "modules": [
+      "plane/db@1",
+      "plane/attachments@1"
+    ]
+  },
+  "connections": {
+    "storage": {
+      "provider": "s3",
+      "optional": true
+    }
+  },
+  "reuse": {
+    "checked": [
+      "s3/get-object@1",
+      "db/write@1"
+    ],
+    "why": "Moves Plane's own rows and their bytes together, and skips a file the bucket does not answer whole."
+  }
+}

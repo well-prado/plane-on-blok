@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "asset-receive",
+  "description": "Takes the bytes of a file its sender announced (the web app's upload, 2 of 3).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/upload/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "plane/asset-receive@1",
+      "retries": 0,
+      "connect": {
+        "storage": "storage"
+      },
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "assetId": "${request.params.asset_id}",
+        "body": "${request.body}"
+      }
+    }
+  ],
+  "result": null
+}

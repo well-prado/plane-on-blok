@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/analytics/parity-advance-analytics-8@1",
+  "description": "GET /api/workspaces/:slug/advance-analytics-stats (Brain parity: AdvanceAnalyticsStatsEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/advance-analytics-stats",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "x_axis": {
+            "type": "string"
+          },
+          "y_axis": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "analytics/issue-counts",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": null,
+          "x_axis": "${request.query.x_axis}",
+          "y_axis": "${request.query.y_axis}",
+          "format": null
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "total_issues": "${run.rows.0.total}",
+    "completed_issues": "${run.rows.0.completed}",
+    "started_issues": "${run.rows.0.started}",
+    "backlog_issues": "${run.rows.0.backlog}",
+    "distribution": [
+      {
+        "label": "Completed",
+        "count": "${run.rows.0.completed}"
+      },
+      {
+        "label": "In Progress",
+        "count": "${run.rows.0.started}"
+      },
+      {
+        "label": "Backlog",
+        "count": "${run.rows.0.backlog}"
+      }
+    ],
+    "x_axis": "${run.rows.0.x_axis}",
+    "y_axis": "${run.rows.0.y_axis}"
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-create-v1",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:slug/projects/:project_id/issues",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description_html": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "enum": [
+              "urgent",
+              "high",
+              "medium",
+              "low",
+              "none",
+              "",
+              null
+            ]
+          },
+          "state_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimate_point": {
+            "type": [
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "start_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_order": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "assignee_ids": {
+            "description": "A list of ids; null is the same as leaving it out."
+          },
+          "assignees": {
+            "description": "A list of ids; null is the same as leaving it out."
+          },
+          "label_ids": {
+            "description": "A list of ids; null is the same as leaving it out."
+          },
+          "labels": {
+            "description": "A list of ids; null is the same as leaving it out."
+          },
+          "is_draft": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "refs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/refs",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "body": "${request.body}",
+          "issue": null,
+          "pick_state": true
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${refs.rows.0.wrong_state} == true",
+      "message": "State not in project."
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_parent} == true",
+      "message": "The parent is no other work item of this workspace."
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${refs.rows.0.state} == null",
+      "message": "Project has no states."
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "number",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/next-number",
+            "params": {
+              "project": "${access.projectId}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "made",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/create",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "number": "${number.rows.0.number}",
+              "state": "${refs.rows.0.state}",
+              "parent": "${refs.rows.0.parent}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "assign",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/assign",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "issue": "${made.rows.0.id}",
+              "body": "${request.body}"
+            }
+          }
+        },
+        {
+          "name": "label",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/label",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${made.rows.0.id}",
+              "body": "${request.body}"
+            }
+          }
+        },
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/log-created",
+            "params": {
+              "user": "${auth.subject}",
+              "issue": "${made.rows.0.id}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/query@1",
+          "inputs": {
+            "query": "issues/get",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${made.rows.0.id}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

@@ -1,0 +1,77 @@
+{
+  "id": "plane/sign-in@1",
+  "description": "Signs a person in with an email and password: the session cookies, and the token for an API client or a redirect for a browser's form.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "email": {
+        "type": "string"
+      },
+      "password": {
+        "type": "string"
+      },
+      "nextPath": {
+        "type": "string"
+      },
+      "base": {
+        "enum": [
+          "/spaces"
+        ],
+        "description": "The app a form signs in to, when it is not the web app: it goes back there."
+      },
+      "accept": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "integer"
+      },
+      "headers": {
+        "type": "object"
+      },
+      "data": {
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "status",
+      "headers",
+      "data"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_credentials"
+  ],
+  "effects": [
+    "db"
+  ],
+  "uses": {
+    "modules": [
+      "plane/db@1",
+      "plane/session@1"
+    ]
+  },
+  "connections": {
+    "jwt": {
+      "provider": "jwt"
+    }
+  },
+  "reuse": {
+    "checked": [
+      "@blok/auth",
+      "password/verify@1",
+      "jwt/sign@1",
+      "node search: hash password sign-in"
+    ],
+    "why": "One answer in two shapes: JSON for an API client, and for a browser's form a redirect that carries Plane's error code or the session cookies; @blok/auth keeps its own tables, not Plane's."
+  }
+}

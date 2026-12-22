@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/projects/parity-leave-94@1",
+  "description": "POST /api/workspaces/:slug/projects/:project_id/members/leave (Brain parity: ProjectMemberViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/members/leave",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/leave",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "left": true,
+    "project_id": "${access.projectId}"
+  }
+}

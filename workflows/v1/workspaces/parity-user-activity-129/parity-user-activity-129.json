@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-user-activity-129@1",
+  "description": "GET /api/workspaces/:slug/user-activity/:user_id (Brain parity: WorkspaceUserActivityEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/user-activity/:user_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/activity",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "person": "${request.params.user_id}"
+        }
+      }
+    }
+  ],
+  "result": "${run.rows}"
+}

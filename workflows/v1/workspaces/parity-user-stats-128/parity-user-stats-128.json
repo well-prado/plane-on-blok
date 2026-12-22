@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-user-stats-128@1",
+  "description": "GET /api/workspaces/:slug/user-stats/:user_id (Brain parity: WorkspaceUserProfileStatsEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/user-stats/:user_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/issue-counts",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "person": "${request.params.user_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "user_id": "${request.params.user_id}",
+    "assigned_issues": "${run.rows.0.assigned}",
+    "created_issues": "${run.rows.0.created}"
+  }
+}

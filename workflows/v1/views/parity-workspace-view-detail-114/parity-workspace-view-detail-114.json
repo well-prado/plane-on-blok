@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/views/parity-workspace-view-detail-114@1",
+  "description": "GET /api/workspaces/:slug/views/:pk (Brain parity: WorkspaceViewViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/views/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "views/get",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "view": "${request.params.pk}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.view}"
+}

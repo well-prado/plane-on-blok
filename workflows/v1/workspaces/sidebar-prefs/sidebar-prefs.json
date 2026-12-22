@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "ws-sidebar-prefs",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/sidebar-preferences",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    }
+  ],
+  "result": {
+    "views": {
+      "is_pinned": false,
+      "sort_order": 65535
+    },
+    "active_cycles": {
+      "is_pinned": false,
+      "sort_order": 75535
+    },
+    "analytics": {
+      "is_pinned": false,
+      "sort_order": 85535
+    },
+    "drafts": {
+      "is_pinned": true,
+      "sort_order": 95535
+    },
+    "your_work": {
+      "is_pinned": true,
+      "sort_order": 105535
+    },
+    "archives": {
+      "is_pinned": false,
+      "sort_order": 115535
+    },
+    "stickies": {
+      "is_pinned": true,
+      "sort_order": 125535
+    }
+  }
+}

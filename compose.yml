@@ -1,0 +1,29 @@
+# Plane on BLOK 3 and its Postgres: `docker compose up --build`, then http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: plane
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plane}
+      POSTGRES_DB: plane
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plane -d plane"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  plane:
+    build: .
+    environment:
+      DATABASE_URL: postgres://plane:${POSTGRES_PASSWORD:-plane}@db:5432/plane
+      BLOK_JWT_SECRET: ${BLOK_JWT_SECRET:?make one with `openssl rand -hex 32` and put it in .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

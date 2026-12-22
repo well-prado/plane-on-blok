@@ -1,0 +1,11 @@
+.blok/*.secret.json
+.blok/*.sqlite*
+.blok/uploads/
+.blok/build/
+.blok/packages/
+node_modules/
+/public/
+__pycache__/
+.env
+.blok/
+screens/

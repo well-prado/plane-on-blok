@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "proj-mem-me",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/project-members/me",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "member",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/member-ensure",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}"
+        }
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/member-me",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.member}"
+}

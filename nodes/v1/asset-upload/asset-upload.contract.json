@@ -1,0 +1,109 @@
+{
+  "id": "plane/asset-upload@1",
+  "description": "Keeps an uploaded file: its bytes in the bucket of the `storage` connection, or in Postgres without one, and the row that names it (and the issue's attachment). A file only named waits for its bytes at `upload_data.url`.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "actorId": {
+        "type": "string"
+      },
+      "workspaceId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "projectId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "issueId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "body": {
+        "description": "A multipart form with the file, JSON with its text in `content`, or its `name`, `type` and `size` before it is sent."
+      }
+    },
+    "required": [
+      "actorId",
+      "body"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "asset_id": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "asset_url": {
+        "type": "string"
+      },
+      "attributes": {
+        "type": "object"
+      },
+      "upload_data": {
+        "type": "object"
+      },
+      "is_uploaded": {
+        "type": "boolean"
+      },
+      "created_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "asset_id",
+      "id",
+      "asset_url",
+      "attributes",
+      "upload_data",
+      "is_uploaded",
+      "created_at"
+    ],
+    "additionalProperties": false
+  },
+  "errors": [
+    "invalid_input",
+    "upstream_unavailable"
+  ],
+  "retryable": [
+    "upstream_unavailable"
+  ],
+  "effects": [
+    "db",
+    "s3.write"
+  ],
+  "uses": {
+    "modules": [
+      "plane/db@1",
+      "plane/attachments@1"
+    ]
+  },
+  "connections": {
+    "storage": {
+      "provider": "s3",
+      "optional": true
+    }
+  },
+  "reuse": {
+    "checked": [
+      "@blok/storage",
+      "s3/put-object@1"
+    ],
+    "why": "The app runs with or without a bucket, and the file's row is written only once its bytes are kept (and they are removed when it is not); s3/put-object@1 needs the bucket."
+  },
+  "errorInputs": {
+    "invalid_input": [
+      "body"
+    ]
+  }
+}

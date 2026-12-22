@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "space-pub-anchor",
+  "description": "The board of a project, for its members: /spaces/<workspace>/<project> sends them to its public address.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/public/workspaces/:slug/projects/:project_id/anchor",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "rateLimit": {
+        "limit": 600,
+        "per": "1m",
+        "by": "ip"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/board-of-project",
+        "params": {
+          "slug": "${request.params.slug}",
+          "project": "${request.params.project_id}",
+          "actor": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.board}"
+}

@@ -1,0 +1,50 @@
+{
+  "name": "plane-on-blok",
+  "version": "0.1.0",
+  "blok": "3.0.0-beta.14",
+  "runtimes": {
+    "enabled": {
+      "runtime.bun": {},
+      "runtime.python3": {},
+      "runtime.wasi": {}
+    }
+  },
+  "observability": {
+    "modules": [
+      "logging",
+      "metrics"
+    ]
+  },
+  "defaults": {
+    "httpErrors": {
+      "email_exists": 409,
+      "forbidden": 403,
+      "identifier_exists": 409,
+      "invalid_credentials": 401,
+      "invalid_email": 400,
+      "invalid_input": 400,
+      "invalid_state": 400,
+      "key_invalid": 503,
+      "key_missing": 503,
+      "not_available": 400,
+      "not_found": 404,
+      "page_locked": 423,
+      "project_not_found": 404,
+      "random_unavailable": 503,
+      "slug_taken": 409,
+      "sql_constraint_failed": 409,
+      "sql_expect_failed": 404,
+      "sql_invalid_value": 400,
+      "upstream_unavailable": 503,
+      "weak_password": 400,
+      "workspace_not_found": 404
+    }
+  },
+  "retention": {
+    "age": "7d"
+  },
+  "edge": {
+    "behindProxy": true,
+    "drainTimeout": "20s"
+  }
+}

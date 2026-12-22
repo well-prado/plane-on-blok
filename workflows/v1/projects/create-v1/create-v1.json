@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "proj-create-v1",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:slug/projects",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "identifier"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "pattern": "^\\s*[A-Za-z0-9]{1,12}\\s*$"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "network": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "project_lead": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/identifier",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "identifier": "${request.body.identifier}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "identifier_exists",
+      "if": "${taken.rows.0.exists} == true",
+      "message": "This identifier is already used by another project."
+    },
+    {
+      "transaction": "make",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "projects/create",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "member",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "projects/member-ensure",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "project": "${run.rows.0.id}",
+              "user": "${auth.subject}",
+              "role": 20
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "states",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "projects/states-default",
+            "params": {
+              "project": "${run.rows.0.id}"
+            },
+            "expect": 6
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.project}"
+}

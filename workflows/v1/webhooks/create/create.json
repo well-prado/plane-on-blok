@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "wh-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/webhooks",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^[hH][tT][tT][pP][sS]?://"
+          },
+          "is_active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "project": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "issue": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "module": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "cycle": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "issue_comment": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "webhooks/create",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.webhook}"
+}

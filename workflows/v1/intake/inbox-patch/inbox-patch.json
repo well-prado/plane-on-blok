@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "inbox-patch",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/inbox-issues/:item_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              -2,
+              -1,
+              0,
+              1,
+              2
+            ]
+          },
+          "snoozed_till": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duplicate_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "decide",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "intake/decide",
+            "params": {
+              "project": "${access.projectId}",
+              "item": "${request.params.item_id}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "accept",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "intake/accept",
+            "params": {
+              "item": "${run.rows.0.id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.item}"
+}

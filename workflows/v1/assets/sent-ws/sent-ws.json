@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "asset-sent-ws",
+  "description": "Confirms a workspace's file arrived and puts a logo or a project's cover to use (the web app's upload, 3 of 3).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/assets/v2/workspaces/:slug/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "asset",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "assets/arrived",
+        "params": {
+          "asset": "${request.params.asset_id}",
+          "workspace": "${access.workspaceId}",
+          "project": null,
+          "role": "${access.role}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "logo",
+      "if": "${asset.rows.0.entity_type} == 'WORKSPACE_LOGO'",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/use-logo",
+        "params": {
+          "asset": "${asset.rows.0.id}"
+        }
+      }
+    },
+    {
+      "name": "cover",
+      "if": "${asset.rows.0.entity_type} == 'PROJECT_COVER'",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/use-cover",
+        "params": {
+          "assets": [
+            "${asset.rows.0.id}"
+          ],
+          "workspace": "${access.workspaceId}"
+        }
+      }
+    }
+  ],
+  "result": null
+}

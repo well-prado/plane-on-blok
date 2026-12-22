@@ -1,0 +1,33 @@
+{
+  "id": "plane/access@1",
+  "description": "What a person may do in a workspace, and in one of its projects: fails unless they are a member with at least the asked role. The first step of a route whose other steps are plain SQL.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "actorId": { "type": "string" },
+      "slug": { "type": "string" },
+      "projectId": { "type": "string" },
+      "minRole": { "enum": ["guest", "member", "admin"] }
+    },
+    "required": ["actorId", "slug"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "workspaceId": { "type": "string" },
+      "projectId": { "type": ["string", "null"] },
+      "role": { "type": "integer" }
+    },
+    "required": ["workspaceId", "projectId", "role"],
+    "additionalProperties": false
+  },
+  "errors": ["workspace_not_found", "forbidden", "project_not_found"],
+  "errorInputs": { "project_not_found": ["projectId"] },
+  "effects": ["db.read"],
+  "uses": { "modules": ["plane/db@1"] },
+  "reuse": {
+    "checked": ["db/query@1", "@blok/teams", "node search: membership", "node search: authorize"],
+    "why": "db/query@1 answers one code for no row, and Plane's clients tell a workspace that is not there (404) from one the caller is not in (403); @blok/teams keeps its own tables, not Plane's."
+  }
+}

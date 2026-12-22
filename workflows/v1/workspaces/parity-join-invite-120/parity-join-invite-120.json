@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-join-invite-120@1",
+  "description": "POST /api/workspaces/:slug/invitations/:item_id/join (Brain parity: WorkspaceJoinEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/invitations/:item_id/join",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "invite",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "invites/for-join",
+        "params": {
+          "user": "${auth.subject}",
+          "slug": "${request.params.slug}",
+          "invite": "${request.params.item_id}",
+          "token": "${request.body.token}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${invite.rows.0.allowed} != true",
+      "message": "This invitation is for another email."
+    },
+    {
+      "transaction": "join",
+      "steps": [
+        {
+          "name": "accept",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "invites/accept-one",
+            "params": {
+              "invite": "${invite.rows.0.id}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "invites/join-one",
+            "params": {
+              "user": "${auth.subject}",
+              "invite": "${invite.rows.0.id}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "joined": true,
+    "workspace_slug": "${request.params.slug}"
+  }
+}

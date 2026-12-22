@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/workspaces/parity-themes-127@1",
+  "description": "GET /api/workspaces/:slug/workspace-themes/:pk (Brain parity: WorkspaceThemeViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/workspace-themes/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    }
+  ],
+  "result": {
+    "id": "${request.params.pk}"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "cyc-iss-add",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/cycles/:item_id/cycle-issues",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "cycles/issues-add",
+        "params": {
+          "project": "${access.projectId}",
+          "body": "${request.body}",
+          "cycle": "${request.params.item_id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "message": "Added issues to cycle",
+    "count": "${run.rowsAffected}"
+  }
+}

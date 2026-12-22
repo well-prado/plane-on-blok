@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/users/parity-onboard-109@1",
+  "description": "PATCH /api/users/me/onboard (Brain parity: UpdateUserOnBoardedEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/onboard",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "ensure",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/profile-ensure",
+        "params": {
+          "user": "${auth.subject}"
+        }
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/onboard",
+        "params": {
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "is_onboarded": true
+  }
+}

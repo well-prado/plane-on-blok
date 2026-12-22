@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "ws-issues-search-v1",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:slug/issues/search",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "query": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "workspaces/search",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "slug": "${request.params.slug}",
+          "search": "${request.query.search}",
+          "q": "${request.query.q}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "results": "${run.rows.0.results}"
+  }
+}

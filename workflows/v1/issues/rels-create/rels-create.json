@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "iss-rels-create",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-relation",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "relation_type": {
+            "enum": [
+              "blocking",
+              "blocked_by",
+              "duplicate",
+              "relates_to",
+              "",
+              null
+            ]
+          },
+          "issues": {
+            "description": "A list of ids; null is the same as leaving it out."
+          },
+          "related_issue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/find",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "issues/relate",
+        "params": {
+          "user": "${auth.subject}",
+          "body": "${request.body}",
+          "issue": "${found.rows.0.id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "message": "Relations updated"
+  }
+}

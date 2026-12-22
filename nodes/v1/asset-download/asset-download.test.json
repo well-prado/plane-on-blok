@@ -1,0 +1,103 @@
+{
+  "node": "plane/asset-download@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO file_assets (id, filename, content_type, disk_path, content) VALUES ('00000000-0000-4000-8000-000000000001', 'a b.png', 'image/png', 'db:1', 'hi'), ('00000000-0000-4000-8000-000000000002', 'x.svg', 'image/svg+xml', 'db:2', 'hi'), ('00000000-0000-4000-8000-000000000003', 'b.png', 'image/png', 'bucket:k', NULL), ('00000000-0000-4000-8000-000000000004', 'lost.png', 'image/png', '/gone', NULL), ('00000000-0000-4000-8000-000000000005', 'empty.pdf', 'application/pdf', 'db:5', '')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "an image is shown inline",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "expect": {
+        "output": {
+          "type": "image/png",
+          "disposition": "inline; filename=\"a_b.png\"",
+          "base64": "aGk="
+        }
+      }
+    },
+    {
+      "name": "or kept, when asked",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000001",
+        "download": true
+      },
+      "expect": {
+        "output": {
+          "type": "image/png",
+          "disposition": "attachment; filename=\"a_b.png\""
+        }
+      }
+    },
+    {
+      "name": "one that can run script is downloaded",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000002"
+      },
+      "expect": {
+        "output": {
+          "type": "application/octet-stream",
+          "disposition": "attachment; filename=\"x.svg\""
+        }
+      }
+    },
+    {
+      "name": "an empty file",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000005"
+      },
+      "expect": {
+        "output": {
+          "base64": ""
+        }
+      }
+    },
+    {
+      "name": "in a bucket the app has no connection to",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000003"
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "in a bucket that does not answer",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000003"
+      },
+      "connections": {
+        "storage": {
+          "endpoint": "http://127.0.0.1:9",
+          "bucket": "b",
+          "accessKeyId": "k",
+          "secretAccessKey": "s"
+        }
+      },
+      "expect": {
+        "error": "upstream_unavailable"
+      }
+    },
+    {
+      "name": "a row whose bytes are gone",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000004"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    },
+    {
+      "name": "no such file",
+      "input": {
+        "assetId": "00000000-0000-4000-8000-000000000009"
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

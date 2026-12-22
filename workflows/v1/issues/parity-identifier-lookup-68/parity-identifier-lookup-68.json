@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/issues/parity-identifier-lookup-68@1",
+  "description": "GET /api/workspaces/:slug/work-items/:work_item_identifier (Brain parity: IssueDetailIdentifierEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/work-items/:work_item_identifier",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/by-key",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "key": "${request.params.work_item_identifier}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

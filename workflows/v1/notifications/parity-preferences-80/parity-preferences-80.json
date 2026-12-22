@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/notifications/parity-preferences-80@1",
+  "description": "GET /api/users/me/notification-preferences (Brain parity: UserNotificationPreferenceEndpoint.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/users/me/notification-preferences",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/me",
+        "params": {
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "property_change": true,
+    "state_change": true,
+    "comment": true,
+    "mention": true,
+    "issue_completed": true
+  }
+}

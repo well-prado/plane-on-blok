@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/pages/parity-favorite-page-82@1",
+  "description": "POST /api/workspaces/:slug/projects/:project_id/favorite-pages/:page_id (Brain parity: PageFavoriteViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/favorite-pages/:page_id",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "page",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/find-any",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "page": "${request.params.page_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "favorites/add-page",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "page": "${request.params.page_id}"
+        }
+      }
+    }
+  ],
+  "result": {
+    "page_id": "${request.params.page_id}",
+    "is_favorite": true
+  }
+}

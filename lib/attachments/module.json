@@ -1,0 +1,1 @@
+{ "id": "plane/attachments@1", "uses": { "modules": ["plane/db@1"] }, "description": "Where an upload's bytes are: the bucket of the `storage` connection, or Postgres when the app has none." }

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/states/parity-mark-default-103@1",
+  "description": "POST /api/workspaces/:slug/projects/:project_id/states/:item_id/mark-default (Brain parity: StateViewSet.as_view)",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/states/:item_id/mark-default",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "transaction": "default",
+      "steps": [
+        {
+          "name": "project",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "projects/default-state",
+            "params": {
+              "project": "${access.projectId}",
+              "state": "${request.params.item_id}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "projects/state-default",
+            "params": {
+              "project": "${access.projectId}",
+              "state": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "${request.params.item_id}",
+    "is_default": true
+  }
+}
