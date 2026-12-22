@@ -20,26 +20,19 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}"
       }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "home/widgets",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": [
-    {
-      "key": "my_stickies",
-      "is_enabled": true,
-      "config": {},
-      "sort_order": 997
-    },
-    {
-      "key": "recents",
-      "is_enabled": true,
-      "config": {},
-      "sort_order": 998
-    },
-    {
-      "key": "quick_links",
-      "is_enabled": true,
-      "config": {},
-      "sort_order": 999
-    }
-  ]
+  "result": "${run.rows.0.widgets}"
 }

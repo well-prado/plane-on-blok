@@ -20,8 +20,30 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "admin"
       }
+    },
+    {
+      "name": "state",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/state-removable",
+        "params": {
+          "project": "${access.projectId}",
+          "state": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${state.rows.0.is_default} == true",
+      "message": "Default state cannot be deleted"
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${state.rows.0.used} == true",
+      "message": "The state is not empty, only empty states can be deleted"
     },
     {
       "name": "run",
@@ -31,7 +53,8 @@
         "params": {
           "project": "${access.projectId}",
           "state": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
     }
   ],

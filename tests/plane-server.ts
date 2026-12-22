@@ -54,7 +54,7 @@ async function waitReady(base: string, exited: () => number | null, logs: () => 
   throw new Error(`Plane was not ready in 60 s:\n${logs()}`);
 }
 
-export async function startPlane({ issues = 55, connections = {} as Record<string, Record<string, string>> } = {}): Promise<Plane> {
+export async function startPlane({ issues = 55, connections = {} as Record<string, Record<string, string>>, workers = false } = {}): Promise<Plane> {
   const admin = new SQL({ url: PG, max: 1 });
   const db = `plane_e2e_${randomBytes(4).toString("hex")}`;
   await admin.unsafe(`CREATE DATABASE ${db}`);
@@ -65,11 +65,13 @@ export async function startPlane({ issues = 55, connections = {} as Record<strin
   const base = `http://127.0.0.1:${port}`;
   const secret = randomBytes(32).toString("hex");
   let out = "";
-  const proc = Bun.spawn([BLOKCTL, "serve", "--host", "127.0.0.1", "--port", String(port), "--db", dbUrl.href], {
+  const proc = Bun.spawn([BLOKCTL, "serve", "--host", "127.0.0.1", "--port", String(port), "--db", dbUrl.href, ...(workers ? ["--workers"] : [])], {
     cwd: APP,
     env: {
       ...process.env,
       BLOK_JWT_SECRET: secret,
+      // A webhook's receiver in a test is on this machine, which `serve` calls for nobody else.
+      ...(workers ? { BLOK_HTTP_ALLOW_PRIVATE: "1" } : {}),
       BLOK_CONNECTIONS_JSON: JSON.stringify({ jwt: { secret }, ...connections }),
     },
     stdout: "pipe",

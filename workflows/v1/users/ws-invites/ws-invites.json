@@ -20,9 +20,10 @@
         "query": "invites/mine",
         "params": {
           "user": "${auth.subject}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.invites}"
 }

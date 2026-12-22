@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/duplicate",
-      "status": 200,
+      "status": 201,
       "auth": {
         "mode": "required"
       }
@@ -31,12 +31,12 @@
         "query": "pages/duplicate",
         "params": {
           "project": "${access.projectId}",
-          "page": "${request.params.item_id}",
-          "user": "${auth.subject}"
+          "user": "${auth.subject}",
+          "page": "${request.params.item_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.page}"
 }

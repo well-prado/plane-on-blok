@@ -1,1 +1,1 @@
-DELETE FROM pages WHERE id::text = lower(:page) AND project_id = :project::uuid
+DELETE FROM pages p WHERE p.id::text = lower(:page) AND p.project_id = :project::uuid

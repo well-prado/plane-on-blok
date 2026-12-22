@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users-deactivate",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/users/me",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/deactivate-check",
+        "params": {
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${check.rows.0.refused} != null",
+      "message": "${check.rows.0.refused}"
+    },
+    {
+      "transaction": "leave",
+      "steps": [
+        {
+          "name": "leave-projects",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "users/leave-projects",
+            "params": {
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "leave-workspaces",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "users/leave-workspaces",
+            "params": {
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "drop-invites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "users/drop-invites",
+            "params": {
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "reset-profile",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "users/reset-profile",
+            "params": {
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "users/deactivate",
+            "params": {
+              "user": "${auth.subject}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 204,
+      "headers": {
+        "set-cookie": [
+          "csrftoken=; Secure; Max-Age=0; Path=/; SameSite=Lax",
+          "session-id=; HttpOnly; Secure; Max-Age=0; Path=/; SameSite=Lax"
+        ]
+      },
+      "body": null
+    }
+  }
+}

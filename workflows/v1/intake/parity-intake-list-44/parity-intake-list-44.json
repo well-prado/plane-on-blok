@@ -22,16 +22,18 @@
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}"
       }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "intake/about",
+        "params": {
+          "project": "${access.projectId}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": [
-    {
-      "id": "${access.projectId}",
-      "name": "Intake",
-      "project": "${access.projectId}",
-      "workspace": "${access.workspaceId}",
-      "is_default": true,
-      "description": "Project intake triage queue"
-    }
-  ]
+  "result": "${run.rows.0.intake}"
 }

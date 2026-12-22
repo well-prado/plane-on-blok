@@ -23,19 +23,6 @@
       }
     },
     {
-      "name": "member",
-      "node": "db/write@1",
-      "inputs": {
-        "query": "projects/member-ensure",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "project": "${access.projectId}",
-          "user": "${auth.subject}",
-          "role": "${access.role}"
-        }
-      }
-    },
-    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {

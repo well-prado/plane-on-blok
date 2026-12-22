@@ -1,9 +1,16 @@
+-- Of a cycle that ended only the place in the list changes.
 UPDATE cycles c SET
-  name = COALESCE(new.body ->> 'name', c.name),
+  name = COALESCE(NULLIF(new.body ->> 'name', ''), c.name),
   description = COALESCE(new.body ->> 'description', c.description),
-  start_date = COALESCE(new.body ->> 'start_date', c.start_date),
-  end_date = COALESCE(new.body ->> 'end_date', c.end_date),
-  updated_at = NOW()
-FROM (SELECT :body::jsonb AS body) new
-WHERE c.id::text = lower(:cycle) AND c.project_id = :project::uuid
-RETURNING cycle_answer(c) AS cycle
+  start_date = edited_day(new.body, 'start_date', c.start_date),
+  end_date = edited_day(new.body, 'end_date', c.end_date),
+  sort_order = COALESCE((new.body ->> 'sort_order')::float8, c.sort_order),
+  view_props = edited_object(new.body, 'view_props', c.view_props),
+  logo_props = edited_object(new.body, 'logo_props', c.logo_props),
+  updated_by = :user::uuid, updated_at = NOW()
+FROM (
+  SELECT x.id, CASE WHEN cycle_ended(x) THEN jsonb_build_object('sort_order', :body::jsonb -> 'sort_order') ELSE :body::jsonb END AS body
+  FROM cycles x WHERE x.id::text = lower(:cycle) AND x.project_id = :project::uuid
+) new
+WHERE c.id = new.id
+RETURNING cycle_answer(c, :user::uuid) AS cycle

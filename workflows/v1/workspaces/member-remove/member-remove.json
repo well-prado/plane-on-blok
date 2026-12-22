@@ -1,0 +1,73 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspaces-member-remove",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/members/:pk",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "workspaces/member-remove-check",
+        "params": {
+          "member": "${request.params.pk}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${check.rows.0.refused} != null",
+      "message": "${check.rows.0.refused}"
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "projects",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/leave-projects",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${check.rows.0.person}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/leave",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${check.rows.0.person}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

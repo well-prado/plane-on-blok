@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspaces-quick-link-update",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/quick-links/:pk",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "^\\s*([hH][tT][tT][pP][sS]?://)?[^\\s/:]+(:[0-9]+)?([/?#]\\S*)?\\s*$"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "home/link-update",
+        "params": {
+          "link": "${request.params.pk}",
+          "body": "${request.body}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.link}"
+}

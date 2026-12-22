@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-issues-add",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/issues",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "module": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "asked",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/asked",
+        "params": {
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "transaction": "add",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-add",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": "${asked.rows.0.issues}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/issues-add",
+            "params": {
+              "project": "${access.projectId}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": "${asked.rows.0.issues}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": {
+    "message": "success",
+    "count": "${run.rowsAffected}"
+  }
+}

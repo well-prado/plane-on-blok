@@ -29,6 +29,8 @@
         "query": "intake/get",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "item": "${request.params.item_id}"
         },
         "expect": 1

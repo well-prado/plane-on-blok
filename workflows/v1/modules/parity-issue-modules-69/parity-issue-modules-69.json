@@ -30,6 +30,7 @@
         "query": "issues/modules",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "issue": "${request.params.issue_id}"
         },
         "expect": 1

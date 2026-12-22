@@ -28,7 +28,10 @@
       "inputs": {
         "query": "pages/list",
         "params": {
-          "project": "${access.projectId}"
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "which": null
         },
         "expect": 1
       }

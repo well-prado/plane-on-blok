@@ -29,9 +29,22 @@
         "query": "issues/by-key",
         "params": {
           "workspace": "${access.workspaceId}",
-          "key": "${request.params.work_item_identifier}"
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "key": "${request.params.work_item_identifier}",
+          "expand": "${request.query.expand}"
         },
         "expect": 1
+      }
+    },
+    {
+      "name": "visit",
+      "node": "plane/visit@1",
+      "inputs": {
+        "workspaceId": "${access.workspaceId}",
+        "userId": "${auth.subject}",
+        "entityName": "issue",
+        "entityId": "${run.rows.0.issue.id}"
       }
     }
   ],

@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/access",
-      "status": 200,
+      "status": 204,
       "auth": {
         "mode": "required"
       },
@@ -37,18 +37,37 @@
       }
     },
     {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.is_owner} == false",
+      "message": "Access cannot be updated since this page is owned by someone else"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
         "query": "pages/share",
         "params": {
           "project": "${access.projectId}",
-          "page": "${request.params.item_id}",
-          "body": "${request.body}"
+          "body": "${request.body}",
+          "page": "${request.params.item_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": null
 }

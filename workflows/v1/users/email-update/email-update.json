@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users-email-update",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/email",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_available",
+      "message": "This Plane sends no email, so an address cannot be confirmed; ask an administrator."
+    }
+  ],
+  "result": {
+    "sent": false
+  }
+}

@@ -9,35 +9,6 @@
       "status": 200,
       "auth": {
         "mode": "required"
-      },
-      "query": {
-        "type": "object",
-        "properties": {
-          "per_page": {
-            "type": "string"
-          },
-          "cursor": {
-            "type": "string"
-          },
-          "priority": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string"
-          },
-          "state_group": {
-            "type": "string"
-          },
-          "group_by": {
-            "type": "string"
-          },
-          "group_id": {
-            "type": "string"
-          },
-          "layout": {
-            "type": "string"
-          }
-        }
       }
     }
   },
@@ -57,16 +28,15 @@
       "inputs": {
         "query": "issues/page",
         "params": {
+          "workspace": "${access.workspaceId}",
           "project": "${access.projectId}",
-          "per_page": "${request.query.per_page}",
-          "cursor": "${request.query.cursor}",
-          "priority": "${request.query.priority}",
-          "state": "${request.query.state}",
-          "state_group": "${request.query.state_group}",
-          "group_by": "${request.query.group_by}",
-          "group_id": "${request.query.group_id}",
-          "layout": "${request.query.layout}",
-          "archived": false
+          "user": "${auth.subject}",
+          "query": "${request.query}",
+          "archived": false,
+          "cycle": null,
+          "module": null,
+          "ids": null,
+          "about": null
         },
         "expect": 1
       }

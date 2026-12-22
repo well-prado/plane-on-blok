@@ -24,15 +24,66 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "cycles/delete",
+        "query": "cycles/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "body": {},
+          "action": "delete",
           "cycle": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${guard.rows.0.may_delete} == false",
+      "message": "Only admin or creator can delete the cycle"
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/log-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "cycle": "${request.params.item_id}",
+              "issue": null
+            }
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "cycle",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/delete",
+            "params": {
+              "project": "${access.projectId}",
+              "cycle": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": null

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/spaces/pub-asset-restore@1",
+  "description": "Takes that back.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/public/assets/v2/anchor/:anchor/restore/:asset_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      },
+      "rateLimit": {
+        "limit": 60,
+        "per": "1m"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "public/asset-kept",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "user": "${auth.subject}",
+          "asset": "${request.params.asset_id}",
+          "deleted": false
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

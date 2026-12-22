@@ -24,6 +24,24 @@
       }
     },
     {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/link-problem",
+        "params": {
+          "body": "${request.body}",
+          "module": "${request.params.item_id}",
+          "link": null
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${check.rows.0.problem} != null",
+      "message": "${check.rows.0.problem}"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
@@ -32,11 +50,12 @@
           "project": "${access.projectId}",
           "user": "${auth.subject}",
           "body": "${request.body}",
-          "module": "${request.params.item_id}"
+          "module": "${request.params.item_id}",
+          "url": "${check.rows.0.url}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.link}"
 }

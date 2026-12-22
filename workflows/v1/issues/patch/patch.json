@@ -109,7 +109,8 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
@@ -138,22 +139,13 @@
       "message": "The parent is no other work item of this workspace."
     },
     {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_dates} == true",
+      "message": "Start date cannot exceed target date"
+    },
+    {
       "transaction": "change",
       "steps": [
-        {
-          "name": "log",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "issues/log-edit",
-            "params": {
-              "project": "${access.projectId}",
-              "issue": "${request.params.issue_id}",
-              "user": "${auth.subject}",
-              "body": "${request.body}",
-              "state": "${refs.rows.0.state}"
-            }
-          }
-        },
         {
           "name": "edit",
           "node": "db/write@1",
@@ -198,9 +190,9 @@
           "inputs": {
             "query": "issues/assign",
             "params": {
-              "workspace": "${access.workspaceId}",
               "issue": "${edit.rows.0.id}",
-              "body": "${request.body}"
+              "body": "${request.body}",
+              "created": false
             }
           }
         },
@@ -223,7 +215,9 @@
             "query": "issues/get",
             "params": {
               "project": "${access.projectId}",
-              "issue": "${edit.rows.0.id}"
+              "issue": "${edit.rows.0.id}",
+              "user": "${auth.subject}",
+              "expand": null
             },
             "expect": 1
           }

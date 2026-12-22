@@ -20,8 +20,32 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
+    },
+    {
+      "name": "which",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/open-among",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "body": {}
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "not_found",
+      "if": "${which.rows.0.found} == 0",
+      "message": "The required object does not exist."
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${which.rows.0.open} > 0",
+      "message": "Can only archive completed or cancelled state group issue"
     },
     {
       "name": "run",
@@ -30,6 +54,7 @@
         "query": "issues/archive",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "issue": "${request.params.issue_id}"
         },
         "expect": 1

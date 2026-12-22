@@ -26,9 +26,10 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "modules/get",
+        "query": "modules/detail",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "module": "${request.params.item_id}"
         },
         "expect": 1

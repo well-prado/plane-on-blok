@@ -20,7 +20,7 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "admin"
       }
     },
     {

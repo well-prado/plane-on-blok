@@ -9,17 +9,6 @@
       "status": 200,
       "auth": {
         "mode": "required"
-      },
-      "query": {
-        "type": "object",
-        "properties": {
-          "search": {
-            "type": "string"
-          },
-          "q": {
-            "type": "string"
-          }
-        }
       }
     }
   },
@@ -39,9 +28,9 @@
         "query": "workspaces/search",
         "params": {
           "workspace": "${access.workspaceId}",
-          "slug": "${request.params.slug}",
-          "search": "${request.query.search}",
-          "q": "${request.query.q}"
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "query": "${request.query}"
         },
         "expect": 1
       }

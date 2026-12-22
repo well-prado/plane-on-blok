@@ -20,12 +20,23 @@
       "inputs": {
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}"
+        "projectId": "${request.params.project_id}",
+        "issueId": "${request.params.work_item_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/version",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.work_item_id}",
+          "version": "${request.params.pk}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": {
-    "id": "${request.params.pk}",
-    "work_item_id": "${request.params.work_item_id}"
-  }
+  "result": "${run.rows.0.version}"
 }

@@ -24,19 +24,56 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "modules/archive",
+        "query": "modules/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "module": "${request.params.item_id}"
         },
         "expect": 1
       }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.closed} == false",
+      "message": "Only completed or cancelled modules can be archived"
+    },
+    {
+      "transaction": "archive",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/archive",
+            "params": {
+              "project": "${access.projectId}",
+              "module": "${request.params.item_id}",
+              "archived": true
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "module",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": {
-    "archived": true
+    "archived_at": "${run.rows.0.archived_at}"
   }
 }

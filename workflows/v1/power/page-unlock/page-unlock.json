@@ -6,7 +6,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/unlock",
-      "status": 200,
+      "status": 204,
       "auth": {
         "mode": "required"
       }
@@ -30,6 +30,7 @@
         "query": "pages/lock",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "page": "${request.params.item_id}",
           "locked": false
         },
@@ -37,5 +38,5 @@
       }
     }
   ],
-  "result": "${run.rows.0.page}"
+  "result": null
 }

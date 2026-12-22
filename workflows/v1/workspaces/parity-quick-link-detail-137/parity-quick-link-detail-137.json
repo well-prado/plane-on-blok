@@ -21,9 +21,20 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}"
       }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "home/link",
+        "params": {
+          "link": "${request.params.pk}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": {
-    "id": "${request.params.pk}"
-  }
+  "result": "${run.rows.0.link}"
 }

@@ -20,8 +20,26 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "admin"
       }
+    },
+    {
+      "name": "taken",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/identifier",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "identifier": "${request.body.identifier}",
+          "project": "${access.projectId}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "identifier_exists",
+      "if": "${taken.rows.0.exists} == true",
+      "message": "The project identifier is already taken"
     },
     {
       "name": "run",
@@ -29,6 +47,7 @@
       "inputs": {
         "query": "projects/update",
         "params": {
+          "user": "${auth.subject}",
           "project": "${access.projectId}",
           "role": "${access.role}",
           "body": "${request.body}"

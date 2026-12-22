@@ -37,6 +37,39 @@
               1,
               null
             ]
+          },
+          "is_locked": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "logo_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "view_props": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "labels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
@@ -54,15 +87,44 @@
       }
     },
     {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "new",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/create",
+            "params": {
+              "project": "${access.projectId}",
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "labels",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/labels-add",
+            "params": {
+              "body": "${request.body}",
+              "page": "${new.rows.0.id}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "run",
-      "node": "db/write@1",
+      "node": "db/query@1",
       "inputs": {
-        "query": "pages/create",
+        "query": "pages/get",
         "params": {
-          "workspace": "${access.workspaceId}",
           "project": "${access.projectId}",
           "user": "${auth.subject}",
-          "body": "${request.body}"
+          "page": "${new.rows.0.id}"
         },
         "expect": 1
       }

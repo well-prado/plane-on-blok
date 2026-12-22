@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/states/:item_id/mark-default",
-      "status": 200,
+      "status": 204,
       "auth": {
         "mode": "required"
       }
@@ -25,36 +25,16 @@
       }
     },
     {
-      "transaction": "default",
-      "steps": [
-        {
-          "name": "project",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "projects/default-state",
-            "params": {
-              "project": "${access.projectId}",
-              "state": "${request.params.item_id}"
-            },
-            "expect": 1
-          }
-        },
-        {
-          "name": "run",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "projects/state-default",
-            "params": {
-              "project": "${access.projectId}",
-              "state": "${request.params.item_id}"
-            }
-          }
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/state-default",
+        "params": {
+          "project": "${access.projectId}",
+          "state": "${request.params.item_id}"
         }
-      ]
+      }
     }
   ],
-  "result": {
-    "id": "${request.params.item_id}",
-    "is_default": true
-  }
+  "result": null
 }

@@ -50,5 +50,5 @@
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.reaction}"
 }

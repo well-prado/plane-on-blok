@@ -28,10 +28,20 @@
       "inputs": {
         "query": "projects/get",
         "params": {
-          "project": "${access.projectId}",
-          "role": "${access.role}"
+          "user": "${auth.subject}",
+          "project": "${access.projectId}"
         },
         "expect": 1
+      }
+    },
+    {
+      "name": "visit",
+      "node": "plane/visit@1",
+      "inputs": {
+        "workspaceId": "${access.workspaceId}",
+        "userId": "${auth.subject}",
+        "entityName": "project",
+        "entityId": "${run.rows.0.project.id}"
       }
     }
   ],

@@ -47,6 +47,25 @@
       "transaction": "remove",
       "steps": [
         {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/log",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "user": "${auth.subject}",
+              "was": null,
+              "becomes": null,
+              "old_id": null,
+              "new_id": null,
+              "verb": "deleted",
+              "field": "attachment",
+              "comment": "deleted the attachment"
+            }
+          }
+        },
+        {
           "name": "attachment",
           "node": "db/write@1",
           "inputs": {

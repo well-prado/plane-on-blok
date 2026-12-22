@@ -25,17 +25,55 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "pages/archive",
+        "query": "pages/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "page": "${request.params.item_id}"
         },
         "expect": 1
       }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${guard.rows.0.may_manage} == false",
+      "message": "Only the owner or admin can archive the page"
+    },
+    {
+      "transaction": "archive",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/archive",
+            "params": {
+              "project": "${access.projectId}",
+              "page": "${request.params.item_id}",
+              "archived": true
+            }
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "page",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
-  "result": "${run.rows.0}"
+  "result": {
+    "archived_at": "${run.rows.0.archived_at}"
+  }
 }

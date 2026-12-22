@@ -1,0 +1,150 @@
+{
+  "node": "plane/live-append@1",
+  "setup": [
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x')"
+    },
+    {
+      "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')"
+    },
+    {
+      "sql": "INSERT INTO pages (id, project_id, workspace_id, name, description_html, access, is_locked, owned_by) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Plan', '<p>v1</p>', 0, false, '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Locked', '<p></p>', 0, true, '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000000f', '00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'Private', '<p></p>', 1, false, '00000000-0000-4000-8000-000000000001')"
+    }
+  ],
+  "cases": [
+    {
+      "name": "the first change brings the page's text in",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "update": "AQI=",
+        "htmlRev": 1,
+        "nameRev": 1
+      },
+      "expect": {
+        "output": {
+          "accepted": true,
+          "seq": 1
+        },
+        "sql": [
+          {
+            "sql": "SELECT seq, encode(data, 'hex') AS data FROM page_live_updates",
+            "rows": [
+              {
+                "seq": 1,
+                "data": "0102"
+              }
+            ]
+          },
+          {
+            "sql": "SELECT html_done, name_done FROM page_live",
+            "rows": [
+              {
+                "html_done": 1,
+                "name_done": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a second editor bringing the same text in is told to read the first one's",
+      "setup": [
+        {
+          "sql": "DELETE FROM page_live"
+        },
+        {
+          "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
+        }
+      ],
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "update": "AQI=",
+        "htmlRev": 1,
+        "nameRev": 1
+      },
+      "expect": {
+        "output": {
+          "accepted": false,
+          "seq": 2
+        },
+        "sql": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM page_live_updates",
+            "rows": [
+              {
+                "n": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an ordinary change",
+      "setup": [
+        {
+          "sql": "DELETE FROM page_live"
+        },
+        {
+          "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
+        }
+      ],
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "update": "AQI="
+      },
+      "expect": {
+        "output": {
+          "accepted": true,
+          "seq": 3
+        }
+      }
+    },
+    {
+      "name": "not base64",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000d",
+        "update": "??"
+      },
+      "expect": {
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a locked page",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000e",
+        "update": "AQI="
+      },
+      "expect": {
+        "error": "page_locked"
+      }
+    },
+    {
+      "name": "somebody else's private page",
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000002",
+        "projectId": "00000000-0000-4000-8000-00000000000c",
+        "pageId": "00000000-0000-4000-8000-00000000000f",
+        "update": "AQI="
+      },
+      "expect": {
+        "error": "not_found"
+      }
+    }
+  ]
+}

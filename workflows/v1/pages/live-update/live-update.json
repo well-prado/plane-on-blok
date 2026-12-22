@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/pages/live-update@1",
+  "description": "One change of a page's live document.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/live/updates",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "update": {
+            "type": "string",
+            "minLength": 1
+          },
+          "html_rev": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name_rev": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "update"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "plane/live-append@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "projectId": "${access.projectId}",
+        "pageId": "${request.params.item_id}",
+        "update": "${request.body.update}",
+        "htmlRev": "${request.body.html_rev}",
+        "nameRev": "${request.body.name_rev}"
+      }
+    }
+  ],
+  "result": "${run}"
+}

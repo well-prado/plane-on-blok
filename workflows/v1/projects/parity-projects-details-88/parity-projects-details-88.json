@@ -28,8 +28,8 @@
       "inputs": {
         "query": "projects/details",
         "params": {
-          "workspace": "${access.workspaceId}",
           "user": "${auth.subject}",
+          "workspace": "${access.workspaceId}",
           "role": "${access.role}"
         },
         "expect": 1

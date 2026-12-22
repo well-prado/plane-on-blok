@@ -20,7 +20,20 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "issueId": "${request.params.issue_id}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/followers",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "follower": "${auth.subject}"
+        },
+        "expect": 1
       }
     },
     {
@@ -32,8 +45,7 @@
           "project": "${access.projectId}",
           "user": "${auth.subject}",
           "issue": "${request.params.issue_id}"
-        },
-        "expect": 1
+        }
       }
     }
   ],

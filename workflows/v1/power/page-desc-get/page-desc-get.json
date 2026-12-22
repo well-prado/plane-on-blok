@@ -26,14 +26,26 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "pages/description",
+        "query": "pages/live-document",
         "params": {
           "project": "${access.projectId}",
-          "page": "${request.params.item_id}"
+          "page": "${request.params.item_id}",
+          "user": "${auth.subject}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/octet-stream",
+        "content-disposition": "attachment; filename=\"page_description.bin\"",
+        "x-content-type-options": "nosniff"
+      },
+      "body": null,
+      "rawBase64": "${run.rows.0.document}"
+    }
+  }
 }

@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects-members-add",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/members",
+      "status": 201,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "required": [
+                "member_id"
+              ],
+              "properties": {
+                "member_id": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    5,
+                    15,
+                    20
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/members-check",
+        "params": {
+          "members": "${request.body.members}",
+          "workspace": "${access.workspaceId}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${check.rows.0.refused} != null",
+      "message": "${check.rows.0.refused}"
+    },
+    {
+      "name": "add",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/members-add",
+        "params": {
+          "members": "${request.body.members}",
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}"
+        }
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/members",
+        "params": {
+          "project": "${access.projectId}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.members}"
+}

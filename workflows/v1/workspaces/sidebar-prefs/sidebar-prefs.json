@@ -20,36 +20,19 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}"
       }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "home/sidebar",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": {
-    "views": {
-      "is_pinned": false,
-      "sort_order": 65535
-    },
-    "active_cycles": {
-      "is_pinned": false,
-      "sort_order": 75535
-    },
-    "analytics": {
-      "is_pinned": false,
-      "sort_order": 85535
-    },
-    "drafts": {
-      "is_pinned": true,
-      "sort_order": 95535
-    },
-    "your_work": {
-      "is_pinned": true,
-      "sort_order": 105535
-    },
-    "archives": {
-      "is_pinned": false,
-      "sort_order": 115535
-    },
-    "stickies": {
-      "is_pinned": true,
-      "sort_order": 125535
-    }
-  }
+  "result": "${run.rows.0.entries}"
 }

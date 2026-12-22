@@ -28,8 +28,11 @@
       "inputs": {
         "query": "cycles/list",
         "params": {
-          "project": "${access.projectId}"
-        }
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "view": "${request.query.cycle_view}"
+        },
+        "expect": 1
       }
     }
   ],

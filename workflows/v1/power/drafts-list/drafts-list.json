@@ -28,15 +28,12 @@
         "query": "drafts/list",
         "params": {
           "workspace": "${access.workspaceId}",
-          "user": "${auth.subject}"
-        }
+          "user": "${auth.subject}",
+          "query": "${request.query}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": {
-    "results": "${run.rows.0.issues}",
-    "total_results": "${run.rows.0.total}",
-    "next_page_results": false,
-    "prev_page_results": false
-  }
+  "result": "${run.rows.0.page}"
 }

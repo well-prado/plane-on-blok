@@ -1,0 +1,1 @@
+INSERT INTO module_issues (module_id, issue_id) SELECT m.id, i.id FROM issues i JOIN modules m ON m.project_id = i.project_id AND i.draft_links -> 'module_ids' ? m.id::text WHERE i.id = :draft::uuid ON CONFLICT DO NOTHING

@@ -6,6 +6,7 @@ SELECT jsonb_build_object(
                                 'logo_props', p.logo_props, 'cover_image', p.cover_image, 'cover_image_url', p.cover_image),
   'view_props', CASE WHEN m.view_props = '{}'::jsonb THEN default_view_props() ELSE m.view_props END,
   'default_props', CASE WHEN m.default_props = '{}'::jsonb THEN default_view_props() ELSE m.default_props END,
+  'preferences', project_preferences(m),
   'created_at', plane_time(m.created_at), 'updated_at', plane_time(m.updated_at), 'deleted_at', NULL
 ) AS member
 FROM project_members m

@@ -54,8 +54,9 @@ try {
   await answer(404, "GET", `${O}/issues/${first}/meta`, undefined, bob);
   await answer(404, "GET", `${O}/issues/${first}/comments/${comment}`, undefined, bob);
   await answer(404, "POST", `${O}/comments/${comment}/reactions`, { reaction: "128077" }, bob);
-  assert.deepEqual(await answer(200, "POST", `${O}/issue-dates`, { updates: [{ id: first, target_date: "2027-01-01" }] }, bob), { updated: 0 });
-  assert.deepEqual(await answer(200, "POST", `${P}/issue-dates`, { updates: [{ id: first, target_date: "2027-01-01" }] }), { updated: 1 });
+  assert.deepEqual(await answer(200, "POST", `${O}/issue-dates`, { updates: [{ id: first, target_date: "2027-01-01" }] }, bob), { message: "Issues updated successfully" });
+  assert.notEqual((await answer(200, "GET", `${P}/issues/${first}`)).target_date, "2027-01-01", "another workspace's item keeps its date");
+  assert.deepEqual(await answer(200, "POST", `${P}/issue-dates`, { updates: [{ id: first, target_date: "2027-01-01" }] }), { message: "Issues updated successfully" });
   assert.equal((await answer(200, "GET", `${P}/issues/${first}`)).target_date, "2027-01-01");
   assert.equal((await answer(200, "GET", `${W}/work-items/CORE-1`)).id, first);
   await answer(404, "GET", `${B}/work-items/CORE-1`, undefined, bob);
@@ -74,10 +75,10 @@ try {
 
   // People, webhooks and invitations of a workspace are for its own members.
   await answer(404, "GET", `${B}/user-profile/${userId}`, undefined, bob);
-  assert.equal((await answer(200, "GET", `${W}/user-profile/${userId}`)).id, userId);
+  assert.equal((await answer(200, "GET", `${W}/user-profile/${userId}`)).user_data.email, "ada@acme.dev");
   const hook = (await answer(201, "POST", `${W}/webhooks`, { url: "https://example.com" })).id;
   await answer(404, "POST", `${B}/webhooks/${hook}/regenerate`, undefined, bob);
-  assert.match((await answer(200, "POST", `${W}/webhooks/${hook}/regenerate`)).secret_key, /^whsec_[0-9a-f]{64}$/);
+  assert.match((await answer(200, "POST", `${W}/webhooks/${hook}/regenerate`)).secret_key, /^plane_wh_[0-9a-f]{64}$/);
 
   // An invitation is taken once, by whom it was sent to or who holds its token; it never lowers a role.
   const [invite] = (await answer(201, "POST", `${W}/invitations`, { emails: [{ email: "bob@acme.dev", role: 5 }] })).invitations;
@@ -85,7 +86,9 @@ try {
   assert.deepEqual(await answer(200, "POST", `${W}/invitations/${invite.id}/join`, {}, bob), { joined: true, workspace_slug: slug });
   await answer(404, "POST", `${W}/invitations/${invite.id}/join`, {}, bob);
   await answer(403, "GET", W, undefined, eve);
-  // A guest reads, and neither archives a project nor changes a webhook.
+  // A guest reads the projects they were added to, and neither archives a project nor changes a webhook.
+  await answer(403, "GET", P, undefined, bob);
+  await sql`INSERT INTO project_members (id, workspace_id, project_id, user_id, role) SELECT gen_random_uuid(), workspace_id, id, ${bobId}, 5 FROM projects WHERE id = ${projectId}`;
   await answer(200, "GET", P, undefined, bob);
   await answer(403, "POST", `${P}/archive`, undefined, bob);
   await answer(403, "POST", `${W}/webhooks/${hook}/regenerate`, undefined, bob);
@@ -95,15 +98,16 @@ try {
   await answer(404, "GET", `${W}/stickies/${note}`, undefined, bob);
 
   // Relations, pages and the default state change what they say they change.
-  await answer(200, "POST", `${P}/issues/${first}/issue-relation`, { relation_type: "blocking", issues: [second] });
-  await answer(200, "POST", `${P}/issues/${first}/remove-relation`, { related_issue: second });
+  await answer(201, "POST", `${P}/issues/${first}/issue-relation`, { relation_type: "blocking", issues: [second] });
+  await answer(204, "POST", `${P}/issues/${first}/remove-relation`, { related_issue: second });
   assert.equal((await sql`SELECT 1 FROM issue_relations WHERE issue_id = ${first} AND related_issue_id = ${second}`).length, 0);
   const page = (await answer(201, "POST", `${P}/pages`, { name: "Page" })).id;
-  assert.equal((await answer(200, "POST", `${P}/pages/${page}/duplicate`)).name, "Page (Copy)");
-  assert.deepEqual(await answer(200, "POST", `${P}/pages/${page}/access`, { access: 1 }), { id: page, access: 1 });
+  assert.equal((await answer(201, "POST", `${P}/pages/${page}/duplicate`)).name, "Page (Copy)");
+  await answer(204, "POST", `${P}/pages/${page}/access`, { access: 1 });
+  assert.equal((await answer(200, "GET", `${P}/pages/${page}`)).access, 1);
   const states = await answer(200, "GET", `${P}/states`);
   const todo = states.find((s: any) => !s.default);
-  await answer(200, "POST", `${P}/states/${todo.id}/mark-default`);
+  await answer(204, "POST", `${P}/states/${todo.id}/mark-default`);
   assert.deepEqual((await answer(200, "GET", `${P}/states`)).filter((s: any) => s.default).map((s: any) => s.id), [todo.id]);
   assert.equal((await answer(400, "POST", "/api/users/me/email/generate-code", {})).error, "not_available");
   assert.ok(bobId && eveId);

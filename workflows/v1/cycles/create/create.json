@@ -24,6 +24,22 @@
       }
     },
     {
+      "name": "dates",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "cycles/dates",
+        "params": {
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${dates.rows.0.problem} != null",
+      "message": "${dates.rows.0.problem}"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {

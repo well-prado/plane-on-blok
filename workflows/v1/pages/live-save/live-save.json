@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workflows/pages/live-save@1",
+  "description": "A page's live document whole, with the text and title made from it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/live/document",
+      "status": 200,
+      "auth": {
+        "mode": "required"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "upto": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "html": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "upto",
+          "document",
+          "html",
+          "name"
+        ]
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "plane/live-save@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "projectId": "${access.projectId}",
+        "pageId": "${request.params.item_id}",
+        "upto": "${request.body.upto}",
+        "document": "${request.body.document}",
+        "html": "${request.body.html}",
+        "name": "${request.body.name}"
+      }
+    }
+  ],
+  "result": "${run}"
+}

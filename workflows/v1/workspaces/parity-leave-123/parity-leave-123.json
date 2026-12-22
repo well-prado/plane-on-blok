@@ -23,15 +23,49 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "check",
+      "node": "db/query@1",
       "inputs": {
-        "query": "workspaces/leave",
+        "query": "workspaces/leave-check",
         "params": {
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${check.rows.0.refused} != null",
+      "message": "${check.rows.0.refused}"
+    },
+    {
+      "transaction": "leave",
+      "steps": [
+        {
+          "name": "projects",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/leave-projects",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "workspaces/leave",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}"
+            },
+            "expect": 1
+          }
+        }
+      ]
     }
   ],
   "result": {

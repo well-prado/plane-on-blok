@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/remove-relation",
-      "status": 200,
+      "status": 204,
       "auth": {
         "mode": "required"
       },
@@ -32,23 +32,53 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "found",
+      "node": "db/query@1",
       "inputs": {
-        "query": "issues/unrelate",
+        "query": "issues/find",
         "params": {
           "project": "${access.projectId}",
-          "issue": "${request.params.issue_id}",
-          "related": "${request.body.related_issue}"
-        }
+          "issue": "${request.params.issue_id}"
+        },
+        "expect": 1
       }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/log-unrelated",
+            "params": {
+              "issue": "${request.params.issue_id}",
+              "related": "${request.body.related_issue}",
+              "relation": "${request.body.relation_type}",
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/unrelate",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "related": "${request.body.related_issue}",
+              "relation": "${request.body.relation_type}"
+            }
+          }
+        }
+      ]
     }
   ],
-  "result": {
-    "removed": true
-  }
+  "result": null
 }

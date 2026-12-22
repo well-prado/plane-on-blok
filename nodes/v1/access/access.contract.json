@@ -1,12 +1,13 @@
 {
   "id": "plane/access@1",
-  "description": "What a person may do in a workspace, and in one of its projects: fails unless they are a member with at least the asked role. The first step of a route whose other steps are plain SQL.",
+  "description": "What a person may do in a workspace, in one of its projects and with one of its work items: fails unless they are a member with at least the asked role. The first step of a route whose other steps are plain SQL.",
   "input": {
     "type": "object",
     "properties": {
       "actorId": { "type": "string" },
       "slug": { "type": "string" },
       "projectId": { "type": "string" },
+      "issueId": { "type": "string" },
       "minRole": { "enum": ["guest", "member", "admin"] }
     },
     "required": ["actorId", "slug"],

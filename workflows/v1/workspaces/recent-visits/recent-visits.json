@@ -27,11 +27,13 @@
       "inputs": {
         "query": "workspaces/recent-visits",
         "params": {
+          "entity": "${request.query.entity_name}",
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}"
-        }
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.visits}"
 }

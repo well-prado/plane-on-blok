@@ -29,11 +29,12 @@
         "query": "users/of-workspace",
         "params": {
           "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
           "person": "${request.params.user_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0.user}"
+  "result": "${run.rows.0.profile}"
 }

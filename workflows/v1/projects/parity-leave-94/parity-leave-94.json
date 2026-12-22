@@ -24,13 +24,29 @@
       }
     },
     {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/leave-check",
+        "params": {
+          "user": "${auth.subject}",
+          "project": "${access.projectId}"
+        }
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${check.rows.0.refused} != null",
+      "message": "${check.rows.0.refused}"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
         "query": "projects/leave",
         "params": {
-          "project": "${access.projectId}",
-          "user": "${auth.subject}"
+          "user": "${auth.subject}",
+          "project": "${access.projectId}"
         }
       }
     }

@@ -37,7 +37,8 @@
       "sql_invalid_value": 400,
       "upstream_unavailable": 503,
       "weak_password": 400,
-      "workspace_not_found": 404
+      "workspace_not_found": 404,
+      "wrong_password": 400
     }
   },
   "retention": {
@@ -46,5 +47,8 @@
   "edge": {
     "behindProxy": true,
     "drainTimeout": "20s"
+  },
+  "realtime": {
+    "backplane": "postgres"
   }
 }

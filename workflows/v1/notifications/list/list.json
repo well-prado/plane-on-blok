@@ -27,12 +27,20 @@
       "inputs": {
         "query": "notifications/list",
         "params": {
+          "role": "${access.role}",
+          "type": "${request.query.type}",
+          "mentioned": "${request.query.mentioned}",
+          "snoozed": "${request.query.snoozed}",
+          "archived": "${request.query.archived}",
+          "read": "${request.query.read}",
           "workspace": "${access.workspaceId}",
-          "user": "${auth.subject}"
+          "user": "${auth.subject}",
+          "cursor": "${request.query.cursor}",
+          "per_page": "${request.query.per_page}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0.notifications}"
+  "result": "${run.rows.0.page}"
 }

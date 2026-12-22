@@ -18,7 +18,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "pattern": "^[hH][tT][tT][pP][sS]?://"
+            "pattern": "^([hH][tT][tT][pP][sS]?://\\S+|[^\\s:/]+(:[0-9]+)?(/\\S*)?)$"
           },
           "title": {
             "type": [
@@ -38,7 +38,8 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
@@ -48,8 +49,8 @@
         "query": "issues/link-create",
         "params": {
           "project": "${access.projectId}",
-          "issue": "${request.params.issue_id}",
           "user": "${auth.subject}",
+          "issue": "${request.params.issue_id}",
           "body": "${request.body}"
         },
         "expect": 1

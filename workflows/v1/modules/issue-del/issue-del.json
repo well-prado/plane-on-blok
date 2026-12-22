@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mod-issue-del",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/issues/:issue_id",
+      "status": 204,
+      "auth": {
+        "mode": "required"
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/log-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/issues-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "modules": [
+                "${request.params.item_id}"
+              ],
+              "issues": [
+                "${request.params.issue_id}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

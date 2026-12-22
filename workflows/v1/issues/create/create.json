@@ -144,6 +144,11 @@
       "message": "The parent is no other work item of this workspace."
     },
     {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_dates} == true",
+      "message": "Start date cannot exceed target date"
+    },
+    {
       "fail": "invalid_state",
       "if": "${refs.rows.0.state} == null",
       "message": "Project has no states."
@@ -185,9 +190,9 @@
           "inputs": {
             "query": "issues/assign",
             "params": {
-              "workspace": "${access.workspaceId}",
               "issue": "${made.rows.0.id}",
-              "body": "${request.body}"
+              "body": "${request.body}",
+              "created": true
             }
           }
         },
@@ -204,25 +209,15 @@
           }
         },
         {
-          "name": "log",
-          "node": "db/write@1",
-          "inputs": {
-            "query": "issues/log-created",
-            "params": {
-              "user": "${auth.subject}",
-              "issue": "${made.rows.0.id}"
-            },
-            "expect": 1
-          }
-        },
-        {
           "name": "run",
           "node": "db/query@1",
           "inputs": {
             "query": "issues/get",
             "params": {
               "project": "${access.projectId}",
-              "issue": "${made.rows.0.id}"
+              "issue": "${made.rows.0.id}",
+              "user": "${auth.subject}",
+              "expand": null
             },
             "expect": 1
           }

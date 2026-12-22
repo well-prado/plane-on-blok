@@ -40,15 +40,63 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "check",
+      "node": "db/query@1",
       "inputs": {
-        "query": "modules/create",
+        "query": "modules/problem",
         "params": {
           "project": "${access.projectId}",
-          "workspace": "${access.workspaceId}",
+          "body": "${request.body}",
+          "module": null
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${check.rows.0.problem} != null",
+      "message": "${check.rows.0.problem}"
+    },
+    {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "new",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/create",
+            "params": {
+              "project": "${access.projectId}",
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "members",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "modules/members-add",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "body": "${request.body}",
+              "module": "${new.rows.0.id}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "modules/get",
+        "params": {
+          "project": "${access.projectId}",
           "user": "${auth.subject}",
-          "body": "${request.body}"
+          "module": "${new.rows.0.id}"
         },
         "expect": 1
       }

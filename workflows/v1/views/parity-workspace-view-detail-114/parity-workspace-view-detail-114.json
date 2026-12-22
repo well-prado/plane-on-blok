@@ -29,6 +29,9 @@
         "query": "views/get",
         "params": {
           "workspace": "${access.workspaceId}",
+          "project": null,
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "view": "${request.params.pk}"
         },
         "expect": 1

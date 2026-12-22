@@ -37,7 +37,7 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
@@ -47,8 +47,8 @@
         "query": "comments/create",
         "params": {
           "project": "${access.projectId}",
-          "issue": "${request.params.issue_id}",
           "user": "${auth.subject}",
+          "issue": "${request.params.issue_id}",
           "body": "${request.body}"
         },
         "expect": 1

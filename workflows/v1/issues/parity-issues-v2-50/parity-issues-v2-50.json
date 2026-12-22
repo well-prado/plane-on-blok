@@ -27,18 +27,21 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "issues/latest",
+        "query": "issues/page",
         "params": {
           "workspace": "${access.workspaceId}",
-          "project": "${access.projectId}"
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "query": "${request.query}",
+          "archived": false,
+          "cycle": null,
+          "module": null,
+          "ids": null,
+          "about": null
         },
         "expect": 1
       }
     }
   ],
-  "result": {
-    "results": "${run.rows.0.issues}",
-    "total_count": "${run.rows.0.total}",
-    "next_cursor": null
-  }
+  "result": "${run.rows.0.page}"
 }

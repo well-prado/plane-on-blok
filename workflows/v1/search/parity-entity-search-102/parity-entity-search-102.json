@@ -10,17 +10,6 @@
       "status": 200,
       "auth": {
         "mode": "required"
-      },
-      "query": {
-        "type": "object",
-        "properties": {
-          "search": {
-            "type": "string"
-          },
-          "q": {
-            "type": "string"
-          }
-        }
       }
     }
   },
@@ -37,18 +26,17 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "workspaces/search",
+        "query": "workspaces/entities",
         "params": {
           "workspace": "${access.workspaceId}",
-          "slug": "${request.params.slug}",
-          "search": "${request.query.search}",
-          "q": "${request.query.q}"
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "query": "${request.query}",
+          "project": "${request.query.project_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": {
-    "results": "${run.rows.0.results}"
-  }
+  "result": "${run.rows.0.results}"
 }

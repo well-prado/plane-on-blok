@@ -29,6 +29,7 @@
         "query": "cycles/get",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "cycle": "${request.params.item_id}"
         },
         "expect": 1

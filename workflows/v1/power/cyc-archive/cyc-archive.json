@@ -24,19 +24,58 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "cycles/archive",
+        "query": "cycles/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "body": {},
+          "action": "archive",
           "cycle": "${request.params.item_id}"
         },
         "expect": 1
       }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.problem} != null",
+      "message": "${guard.rows.0.problem}"
+    },
+    {
+      "transaction": "archive",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/archive",
+            "params": {
+              "project": "${access.projectId}",
+              "cycle": "${request.params.item_id}",
+              "archived": true
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "cycle",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": {
-    "archived": true
+    "archived_at": "${run.rows.0.archived_at}"
   }
 }

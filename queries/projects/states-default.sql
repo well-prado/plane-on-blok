@@ -1,7 +1,6 @@
 -- The six states Plane gives a new project.
 INSERT INTO states (id, project_id, workspace_id, name, color, state_group, is_default, sequence)
-SELECT CASE WHEN s.state_group = 'backlog' THEN p.default_state ELSE gen_random_uuid() END,
-  p.id, p.workspace_id, s.name, s.color, s.state_group, s.state_group = 'backlog', s.sequence
+SELECT gen_random_uuid(), p.id, p.workspace_id, s.name, s.color, s.state_group, s.state_group = 'backlog', s.sequence
 FROM projects p, (VALUES
   ('Backlog', '#60646C', 'backlog', 15000),
   ('Todo', '#60646C', 'unstarted', 25000),

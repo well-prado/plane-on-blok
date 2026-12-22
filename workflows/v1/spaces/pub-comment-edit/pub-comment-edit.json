@@ -32,10 +32,21 @@
   },
   "steps": [
     {
+      "name": "text",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/plain-images",
+        "params": {
+          "html": "${request.body.comment_html}"
+        },
+        "expect": 1
+      }
+    },
+    {
       "name": "clean",
       "node": "html/sanitize@1",
       "inputs": {
-        "html": "${request.body.comment_html}"
+        "html": "${text.rows.0.html}"
       }
     },
     {

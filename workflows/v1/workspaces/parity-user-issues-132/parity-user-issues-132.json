@@ -26,14 +26,21 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "issues/latest-by",
+        "query": "issues/page",
         "params": {
           "workspace": "${access.workspaceId}",
-          "author": "${request.params.user_id}"
+          "project": null,
+          "user": "${auth.subject}",
+          "query": "${request.query}",
+          "archived": false,
+          "cycle": null,
+          "module": null,
+          "ids": null,
+          "about": "${request.params.user_id}"
         },
         "expect": 1
       }
     }
   ],
-  "result": "${run.rows.0.issues}"
+  "result": "${run.rows.0.page}"
 }

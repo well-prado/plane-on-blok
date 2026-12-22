@@ -24,6 +24,19 @@
       }
     },
     {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/live-document",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
       "transaction": "save",
       "steps": [
         {
@@ -34,10 +47,15 @@
             "params": {
               "project": "${access.projectId}",
               "html": "${request.body.description_html}",
-              "page": "${request.params.item_id}"
-            },
-            "expect": 1
+              "page": "${request.params.item_id}",
+              "user": "${auth.subject}"
+            }
           }
+        },
+        {
+          "fail": "page_locked",
+          "if": "${run.rowsAffected} == 0",
+          "message": "The page is locked or archived."
         },
         {
           "name": "version",

@@ -28,16 +28,14 @@
       "inputs": {
         "query": "intake/list",
         "params": {
-          "project": "${access.projectId}"
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "query": "${request.query}"
         },
         "expect": 1
       }
     }
   ],
-  "result": {
-    "results": "${run.rows.0.items}",
-    "total_results": "${run.rows.0.total}",
-    "next_page_results": false,
-    "prev_page_results": false
-  }
+  "result": "${run.rows.0.page}"
 }

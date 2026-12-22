@@ -27,9 +27,10 @@
       "name": "run",
       "node": "db/query@1",
       "inputs": {
-        "query": "cycles/get",
+        "query": "cycles/detail",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "cycle": "${request.params.pk}"
         },
         "expect": 1

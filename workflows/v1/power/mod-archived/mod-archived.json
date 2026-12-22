@@ -28,8 +28,10 @@
       "inputs": {
         "query": "modules/archived",
         "params": {
-          "project": "${access.projectId}"
-        }
+          "project": "${access.projectId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
       }
     }
   ],

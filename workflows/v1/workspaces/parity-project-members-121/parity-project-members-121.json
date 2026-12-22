@@ -28,10 +28,12 @@
       "inputs": {
         "query": "workspaces/project-members",
         "params": {
-          "workspace": "${access.workspaceId}"
-        }
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
       }
     }
   ],
-  "result": "${run.rows}"
+  "result": "${run.rows.0.members}"
 }

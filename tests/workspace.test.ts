@@ -64,7 +64,7 @@ try {
   assert.equal((await answer(200, "POST", `${W}/draft-issues/${draft}/to-issue`)).is_draft, false);
   await answer(404, "POST", `${W}/draft-issues/${draft}/to-issue`);
   const [from, to] = [await answer(201, "POST", `${P}/cycles`, { name: "1" }), await answer(201, "POST", `${P}/cycles`, { name: "2" })];
-  await answer(200, "POST", `${P}/cycles/${from.id}/cycle-issues`, { issues: issues.map((i) => i.id) });
+  await answer(201, "POST", `${P}/cycles/${from.id}/cycle-issues`, { issues: issues.map((i) => i.id) });
   await answer(404, "POST", `${P}/cycles/${from.id}/transfer-issues`, { new_cycle_id: crypto.randomUUID() });
   assert.equal((await answer(200, "POST", `${P}/cycles/${from.id}/transfer-issues`, { new_cycle_id: to.id })).transferred, 2);
   assert.equal((await answer(200, "GET", `${P}/cycles/${from.id}/cycle-issues`)).total_results, 0);

@@ -20,20 +20,60 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
         "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "old",
+      "node": "db/query@1",
       "inputs": {
-        "query": "issues/link-delete",
+        "query": "issues/link",
         "params": {
           "project": "${access.projectId}",
           "issue": "${request.params.issue_id}",
-          "link": "${request.params.item_id}"
-        }
+          "link": "${request.params.item_id}",
+          "body": null
+        },
+        "expect": 1
       }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/log",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "user": "${auth.subject}",
+              "was": "${old.rows.0.url}",
+              "becomes": "",
+              "old_id": null,
+              "new_id": null,
+              "verb": "deleted",
+              "field": "link",
+              "comment": "deleted the link"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/link-delete",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "link": "${request.params.item_id}"
+            },
+            "expect": 1
+          }
+        }
+      ]
     }
   ],
   "result": null

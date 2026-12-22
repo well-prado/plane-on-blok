@@ -7,7 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/subscribe",
-      "status": 200,
+      "status": 201,
       "auth": {
         "mode": "required"
       }
@@ -20,23 +20,12 @@
       "inputs": {
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}"
+        "projectId": "${request.params.project_id}",
+        "issueId": "${request.params.issue_id}"
       }
     },
     {
-      "name": "subscribe",
-      "node": "db/write@1",
-      "inputs": {
-        "query": "issues/subscribe",
-        "params": {
-          "project": "${access.projectId}",
-          "user": "${auth.subject}",
-          "issue": "${request.params.issue_id}"
-        }
-      }
-    },
-    {
-      "name": "run",
+      "name": "following",
       "node": "db/query@1",
       "inputs": {
         "query": "issues/followers",
@@ -47,7 +36,25 @@
         },
         "expect": 1
       }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${following.rows.0.subscribed} == true",
+      "message": "User already subscribed to the issue."
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "issues/subscribe",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "issue": "${request.params.issue_id}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": "${run.rows.0}"
+  "result": "${run.rows.0.subscriber}"
 }

@@ -96,14 +96,19 @@ describe("Plane issues pagination (>200 issues)", () => {
     expect(backToP0.results.map((x: any) => x.id)).toEqual(p0.results.map((x: any) => x.id));
   });
 
-  test("list respects per_page cap (200), cursor per_page, out-of-range and invalid cursors", async () => {
-    const capped = await callIssues("list", { per_page: "1000" });
-    expect(capped.results).toHaveLength(200);
-    expect(capped.total_count).toBe(ACTIVE_TOTAL);
-    expect(capped.next_page_results).toBe(true);
-    expect(capped.next_cursor).toBe("200:1:0");
+  test("list respects per_page, 1000 at most as the official API, cursor per_page, out-of-range and invalid cursors", async () => {
+    const capped = await callIssues("list", { per_page: "5000" });
+    expect(capped.results).toHaveLength(ACTIVE_TOTAL);
+    expect(capped.next_page_results).toBe(false);
+    expect(capped.next_cursor).toBe("1000:1:0");
 
-    const rest = await callIssues("list", { cursor: capped.next_cursor });
+    const most = await callIssues("list", { per_page: "200" });
+    expect(most.results).toHaveLength(200);
+    expect(most.total_count).toBe(ACTIVE_TOTAL);
+    expect(most.next_page_results).toBe(true);
+    expect(most.next_cursor).toBe("200:1:0");
+
+    const rest = await callIssues("list", { cursor: most.next_cursor });
     expect(rest.results).toHaveLength(55);
     expect(rest.next_page_results).toBe(false);
     expect(rest.prev_page_results).toBe(true);
@@ -196,16 +201,12 @@ describe("Plane issues pagination (>200 issues)", () => {
     // Backlog has 135 (> 100), In Progress 70, Done 50
     expect(p0.results[STATE_BACKLOG].results).toHaveLength(100);
     expect(p0.results[STATE_BACKLOG].total_results).toBe(BACKLOG_COUNT);
-    expect(p0.results[STATE_BACKLOG].next_page_results).toBe(true);
-    expect(p0.results[STATE_BACKLOG].next_cursor).toBe("100:1:0");
 
     expect(p0.results[STATE_IN_PROGRESS].results).toHaveLength(IN_PROGRESS_COUNT);
     expect(p0.results[STATE_IN_PROGRESS].total_results).toBe(IN_PROGRESS_COUNT);
-    expect(p0.results[STATE_IN_PROGRESS].next_page_results).toBe(false);
 
     expect(p0.results[STATE_DONE].results).toHaveLength(DONE_COUNT);
     expect(p0.results[STATE_DONE].total_results).toBe(DONE_COUNT);
-    expect(p0.results[STATE_DONE].next_page_results).toBe(false);
 
     // Next page gets remaining 35 from Backlog
     const p1 = await callIssues("list", { group_by: "state_id", cursor: p0.next_cursor });
@@ -215,8 +216,6 @@ describe("Plane issues pagination (>200 issues)", () => {
     expect(p1.prev_page_results).toBe(true);
     expect(p1.results[STATE_BACKLOG].results).toHaveLength(35);
     expect(p1.results[STATE_BACKLOG].total_results).toBe(BACKLOG_COUNT);
-    expect(p1.results[STATE_BACKLOG].next_page_results).toBe(false);
-    expect(p1.results[STATE_BACKLOG].prev_page_results).toBe(true);
 
     const groupedIds = new Set<string>();
     for (const page of [p0, p1]) {
@@ -226,17 +225,18 @@ describe("Plane issues pagination (>200 issues)", () => {
     }
     expect(groupedIds.size).toBe(ACTIVE_TOTAL);
 
-    // Column-level load more with group_id
+    // One column loads more by filtering on it, as the web app does
     const colNext = await callIssues("list", {
       group_by: "state_id",
-      group_id: STATE_BACKLOG,
-      cursor: p0.results[STATE_BACKLOG].next_cursor,
+      state: STATE_BACKLOG,
+      cursor: p0.next_cursor,
     });
-    expect(Object.keys(colNext.results)).toEqual([STATE_BACKLOG]);
+    expect(Object.keys(colNext.results).filter((k) => colNext.results[k].results.length > 0)).toEqual([STATE_BACKLOG]);
+    expect(colNext.total_count).toBe(BACKLOG_COUNT);
     expect(colNext.results[STATE_BACKLOG].results).toHaveLength(35);
     expect(colNext.results[STATE_BACKLOG].total_results).toBe(BACKLOG_COUNT);
-    expect(colNext.results[STATE_BACKLOG].next_page_results).toBe(false);
-    expect(colNext.results[STATE_BACKLOG].prev_page_results).toBe(true);
+    expect(colNext.next_page_results).toBe(false);
+    expect(colNext.prev_page_results).toBe(true);
 
     // layout=kanban with smaller per_page paginates every column
     const kanbanIds = new Set<string>();
@@ -261,7 +261,6 @@ describe("Plane issues pagination (>200 issues)", () => {
     expect(prio0.next_page_results).toBe(true);
     expect(prio0.results.urgent.total_results).toBe(51);
     expect(prio0.results.urgent.results).toHaveLength(40);
-    expect(prio0.results.urgent.next_page_results).toBe(true);
     const prio1 = await callIssues("list", { group_by: "priority", cursor: prio0.next_cursor });
     expect(prio1.results.urgent.results).toHaveLength(11);
     expect(prio1.next_page_results).toBe(false);

@@ -24,12 +24,34 @@
       }
     },
     {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "cycles/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "body": "${request.body}",
+          "action": "edit",
+          "cycle": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.problem} != null",
+      "message": "${guard.rows.0.problem}"
+    },
+    {
       "name": "run",
       "node": "db/write@1",
       "inputs": {
         "query": "cycles/update",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
           "body": "${request.body}",
           "cycle": "${request.params.item_id}"
         },

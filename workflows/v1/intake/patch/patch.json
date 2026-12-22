@@ -12,9 +12,6 @@
       },
       "body": {
         "type": "object",
-        "required": [
-          "status"
-        ],
         "properties": {
           "status": {
             "enum": [
@@ -36,6 +33,12 @@
               "string",
               "null"
             ]
+          },
+          "issue": {
+            "type": [
+              "object",
+              "null"
+            ]
           }
         }
       }
@@ -48,24 +51,147 @@
       "inputs": {
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
+        "projectId": "${request.params.project_id}"
       }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "intake/find",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "item": "${request.params.item_id}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${access.role} < 15 && ${found.rows.0.mine} != true",
+      "message": "You cannot edit intake issues"
+    },
+    {
+      "name": "refs",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/refs",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "body": "${found.rows.0.edit}",
+          "issue": "${found.rows.0.issue_id}",
+          "pick_state": false
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_state",
+      "if": "${refs.rows.0.wrong_state} == true",
+      "message": "State not in project."
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_parent} == true",
+      "message": "The parent is no other work item of this workspace."
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${refs.rows.0.wrong_dates} == true",
+      "message": "Start date cannot exceed target date"
     },
     {
       "transaction": "decide",
       "steps": [
         {
-          "name": "run",
+          "name": "edit",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/update",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${found.rows.0.issue_id}",
+              "user": "${auth.subject}",
+              "body": "${found.rows.0.edit}",
+              "state": "${refs.rows.0.state}",
+              "parent": "${refs.rows.0.parent}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "unassign",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/unassign",
+            "params": {
+              "issue": "${edit.rows.0.id}",
+              "body": "${found.rows.0.edit}"
+            }
+          }
+        },
+        {
+          "name": "unlabel",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/unlabel",
+            "params": {
+              "issue": "${edit.rows.0.id}",
+              "body": "${found.rows.0.edit}"
+            }
+          }
+        },
+        {
+          "name": "assign",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/assign",
+            "params": {
+              "issue": "${edit.rows.0.id}",
+              "body": "${found.rows.0.edit}",
+              "created": false
+            }
+          }
+        },
+        {
+          "name": "label",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/label",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${edit.rows.0.id}",
+              "body": "${found.rows.0.edit}"
+            }
+          }
+        },
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "intake/log",
+            "params": {
+              "user": "${auth.subject}",
+              "role": "${access.role}",
+              "item": "${found.rows.0.id}",
+              "body": "${request.body}"
+            }
+          }
+        },
+        {
+          "name": "decided",
           "node": "db/write@1",
           "inputs": {
             "query": "intake/decide",
             "params": {
-              "project": "${access.projectId}",
-              "item": "${request.params.item_id}",
+              "item": "${found.rows.0.id}",
+              "role": "${access.role}",
               "body": "${request.body}"
-            },
-            "expect": 1
+            }
           }
         },
         {
@@ -74,8 +200,23 @@
           "inputs": {
             "query": "intake/accept",
             "params": {
-              "item": "${run.rows.0.id}"
+              "item": "${found.rows.0.id}",
+              "user": "${auth.subject}"
             }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/query@1",
+          "inputs": {
+            "query": "intake/get",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "role": "${access.role}",
+              "item": "${found.rows.0.id}"
+            },
+            "expect": 1
           }
         }
       ]

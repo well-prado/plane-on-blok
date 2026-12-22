@@ -24,15 +24,66 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "guard",
+      "node": "db/query@1",
       "inputs": {
-        "query": "pages/delete",
+        "query": "pages/guard",
         "params": {
           "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
           "page": "${request.params.item_id}"
-        }
+        },
+        "expect": 1
       }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${guard.rows.0.may_manage} == false",
+      "message": "Only admin or owner can delete the page"
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.archived} == false",
+      "message": "The page should be archived before deleting"
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "favorites",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "favorites/forget",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "kind": "page",
+              "entity": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "children",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/orphan",
+            "params": {
+              "page": "${request.params.item_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/delete",
+            "params": {
+              "project": "${access.projectId}",
+              "page": "${request.params.item_id}"
+            }
+          }
+        }
+      ]
     }
   ],
   "result": null

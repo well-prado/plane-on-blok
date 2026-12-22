@@ -76,8 +76,9 @@
       "inputs": {
         "query": "webhooks/create",
         "params": {
+          "body": "${request.body}",
           "workspace": "${access.workspaceId}",
-          "body": "${request.body}"
+          "user": "${auth.subject}"
         },
         "expect": 1
       }

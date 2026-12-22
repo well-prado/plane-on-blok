@@ -21,10 +21,20 @@
         "actorId": "${auth.subject}",
         "slug": "${request.params.slug}"
       }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "home/widget",
+        "params": {
+          "key": "${request.params.key}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": {
-    "key": "${request.params.key}",
-    "is_enabled": true
-  }
+  "result": "${run.rows.0.widget}"
 }

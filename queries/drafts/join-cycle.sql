@@ -1,0 +1,1 @@
+INSERT INTO cycle_issues (cycle_id, issue_id) SELECT c.id, i.id FROM issues i JOIN cycles c ON c.project_id = i.project_id AND c.id::text = i.draft_links ->> 'cycle_id' WHERE i.id = :draft::uuid ON CONFLICT DO NOTHING

@@ -24,14 +24,61 @@
       }
     },
     {
-      "name": "run",
-      "node": "db/write@1",
+      "name": "check",
+      "node": "db/query@1",
       "inputs": {
-        "query": "projects/estimate-create",
+        "query": "estimates/problem",
         "params": {
-          "workspace": "${access.workspaceId}",
+          "body": "${request.body}",
+          "estimate": null
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${check.rows.0.problem} != null",
+      "message": "${check.rows.0.problem}"
+    },
+    {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "new",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "estimates/create",
+            "params": {
+              "project": "${access.projectId}",
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "points",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "estimates/points-add",
+            "params": {
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "estimate": "${new.rows.0.id}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "estimates/get",
+        "params": {
           "project": "${access.projectId}",
-          "body": "${request.body}"
+          "estimate": "${new.rows.0.id}"
         },
         "expect": 1
       }
