@@ -112,14 +112,27 @@ describe("who may", () => {
     expect((await read(page, 0, null)).status).toBe(401);
   });
 
-  test("the realtime channel takes a session and refuses a caller without one", async () => {
-    const open = (headers: Record<string, string>) =>
+  test("the realtime channel of a page takes those who can open it, and nobody else", async () => {
+    const join = (page: string, user?: string) =>
       new Promise<string>((resolve) => {
-        const ws = new WebSocket(`${plane.base.replace("http", "ws")}/__blok/realtime/ws/plane-page:${crypto.randomUUID()}`, { headers } as any);
+        const cookie = user && `session-id=${plane.sign({ sub: user, exp: Math.floor(Date.now() / 1000) + 600 })}`;
+        const url = `${plane.base.replace("http", "ws")}/__blok/realtime/ws/plane-page:${page}`;
+        const ws = new WebSocket(url, { headers: cookie ? { cookie } : {} } as any);
         ws.onopen = () => { resolve("open"); ws.close(); };
         ws.onerror = () => resolve("refused");
       });
-    expect(await open({ cookie: `session-id=${plane.sign({ sub: plane.userId, exp: Math.floor(Date.now() / 1000) + 600 })}` })).toBe("open");
-    expect(await open({})).toBe("refused");
+    const shared = await make({ name: "Plan" });
+    const mine = await make({ name: "Mine", access: 1 });
+    expect(await join(shared, plane.userId)).toBe("open");
+    expect(await join(mine, plane.userId)).toBe("open");
+    expect(await join(shared)).toBe("refused");
+    expect(await join(crypto.randomUUID(), plane.userId)).toBe("refused");
+
+    // Bob was left out of the workspace above: he comes back as a member.
+    expect(await join(shared, bob.id)).toBe("refused");
+    await plane.sql`DELETE FROM project_members WHERE user_id = ${bob.id}`;
+    await plane.sql`INSERT INTO workspace_members (id, workspace_id, user_id, role) SELECT gen_random_uuid(), id, ${bob.id}, 15 FROM workspaces`;
+    expect(await join(shared, bob.id)).toBe("open");
+    expect(await join(mine, bob.id)).toBe("refused");
   });
 });

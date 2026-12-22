@@ -1,4 +1,4 @@
-import { type BlokCtx, ROLE, fail, getPg } from "../../../lib/plane-db/pg.ts";
+import { type BlokCtx, type Membership, ROLE, fail, getPg, projectRole } from "../../../lib/plane-db/pg.ts";
 
 interface AccessInput {
   actorId: string;
@@ -8,7 +8,6 @@ interface AccessInput {
   minRole?: "guest" | "member" | "admin";
 }
 
-const SECRET = 0; // a project's `network`
 const MIN_ROLE = { guest: ROLE.GUEST, member: ROLE.MEMBER, admin: ROLE.ADMIN };
 
 export default async function execute(input: AccessInput, ctx: BlokCtx) {
@@ -26,14 +25,8 @@ export default async function execute(input: AccessInput, ctx: BlokCtx) {
   if (!found) fail("workspace_not_found", `Workspace "${slug}" not found.`);
   if (found.role === null) fail("forbidden", `Not a member of workspace "${slug}".`);
   if (projectId !== null && !found.project_id) fail("project_not_found", `Project "${projectId}" not found.`);
-  // An admin of the workspace runs all of its projects. For anyone else, what counts in a project is
-  // their role in it, never above a guest's for a guest of the workspace, and one they are not in opens
-  // only when it is public, and never to a guest.
-  let role: number = found.role;
-  if (found.project_id && role < ROLE.ADMIN) {
-    if (found.project_role !== null) role = role === ROLE.GUEST ? ROLE.GUEST : found.project_role;
-    else if (found.network === SECRET || role === ROLE.GUEST) fail("forbidden", "Not a member of this project.");
-  }
+  const role: number | null = found.project_id ? projectRole(found as Membership) : found.role;
+  if (role === null) fail("forbidden", "Not a member of this project.");
   if (role < MIN_ROLE[minRole]) fail("forbidden", `Insufficient role (need >= ${MIN_ROLE[minRole]}).`);
   if (role === ROLE.GUEST && !found.open_to_guests) fail("forbidden", "A guest sees only the work items they created.");
   return { workspaceId: found.workspace_id, projectId: found.project_id, role };

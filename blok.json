@@ -1,7 +1,7 @@
 {
   "name": "plane-on-blok",
   "version": "0.1.0",
-  "blok": "3.0.0-beta.14",
+  "blok": "3.0.0-beta.16",
   "runtimes": {
     "enabled": {
       "runtime.bun": {},
@@ -44,11 +44,14 @@
   "retention": {
     "age": "7d"
   },
+  "realtime": {
+    "backplane": "postgres",
+    "authorize": {
+      "plane-page:": "plane/page-channel@1"
+    }
+  },
   "edge": {
     "behindProxy": true,
     "drainTimeout": "20s"
-  },
-  "realtime": {
-    "backplane": "postgres"
   }
 }

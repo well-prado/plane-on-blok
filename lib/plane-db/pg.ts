@@ -3,6 +3,26 @@ import { randomUUID } from "node:crypto";
 
 export const ROLE = { ADMIN: 20, MEMBER: 15, GUEST: 5 } as const;
 
+const SECRET = 0; // a project's `network`
+
+/** What someone is in a workspace and in one of its projects, as the tables say it. */
+export interface Membership {
+  role: number;
+  project_role: number | null;
+  network: number;
+}
+
+/**
+ * The role that counts in a project, or null when it is closed to them. An admin of the workspace runs all of
+ * its projects. For anyone else it is their role in the project, never above a guest's for a guest of the
+ * workspace, and one they are not in opens only when it is public, and never to a guest.
+ */
+export function projectRole({ role, project_role, network }: Membership): number | null {
+  if (role >= ROLE.ADMIN) return role;
+  if (project_role !== null) return role === ROLE.GUEST ? ROLE.GUEST : project_role;
+  return network === SECRET || role === ROLE.GUEST ? null : role;
+}
+
 interface Result {
   rows: Record<string, unknown>[];
   rowsAffected: number;
