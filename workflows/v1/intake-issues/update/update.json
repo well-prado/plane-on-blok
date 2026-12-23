@@ -7,6 +7,7 @@
     "http": {
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id/intake-issues/:item_id",
+      "aliases": [{ "path": "/api/workspaces/:slug/projects/:project_id/inbox-issues/:item_id" }],
       "status": 200,
       "auth": { "mode": "required" },
       "body": {

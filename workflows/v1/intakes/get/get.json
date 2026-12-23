@@ -6,7 +6,12 @@
   "trigger": {
     "http": {
       "method": "GET",
-      "path": "/api/workspaces/:slug/projects/:project_id/intakes/:pk",
+      "path": "/api/workspaces/:slug/projects/:project_id/intakes",
+      "aliases": [
+        { "path": "/api/workspaces/:slug/projects/:project_id/inboxes" },
+        { "path": "/api/workspaces/:slug/projects/:project_id/intakes/:pk" },
+        { "path": "/api/workspaces/:slug/projects/:project_id/inboxes/:pk" }
+      ],
       "status": 200,
       "auth": { "mode": "required" }
     }

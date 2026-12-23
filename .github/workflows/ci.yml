@@ -28,6 +28,10 @@ jobs:
           sudo docker cp "$id:/usr/local/bin/blokctl" /usr/local/bin/blokctl
           blokctl --version
       - run: blokctl check
+      - name: BLOK's rules for a modular project
+        run: |
+          blokctl doctor --workflows
+          blokctl doctor --reuse --min 60
       - name: Every test file against its own database
         run: sh tests/run.sh
 

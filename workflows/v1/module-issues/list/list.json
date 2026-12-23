@@ -7,6 +7,7 @@
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/issues",
+      "aliases": [{ "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/module-issues" }],
       "status": 200,
       "auth": { "mode": "required" }
     }

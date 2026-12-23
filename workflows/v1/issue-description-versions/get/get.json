@@ -7,6 +7,11 @@
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/work-items/:work_item_id/description-versions/:pk",
+      "aliases": [
+        {
+          "path": "/api/workspaces/:slug/projects/:project_id/intake-work-items/:work_item_id/description-versions/:pk"
+        }
+      ],
       "status": 200,
       "auth": { "mode": "required" }
     }

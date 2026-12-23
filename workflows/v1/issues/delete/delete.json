@@ -7,6 +7,7 @@
     "http": {
       "method": "DELETE",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id",
+      "aliases": [{ "path": "/api/v1/workspaces/:slug/projects/:project_id/issues/:issue_id" }],
       "status": 204,
       "auth": { "mode": "required" }
     }

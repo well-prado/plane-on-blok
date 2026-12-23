@@ -1,4 +1,4 @@
-// Calls every http workflow of the app once, with real ids, and reports what broke: a 5xx, a read
+// Calls every http route of the app once, aliases included, with real ids, and reports what broke: a 5xx, a read
 // that is not a 200, or a route that requires a sign-in and answers an anonymous caller.
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
@@ -16,7 +16,10 @@ function routes(): Route[] {
   const found: Route[] = [];
   for (const file of new Glob("workflows/**/*.json").scanSync(APP)) {
     const http = JSON.parse(readFileSync(join(APP, file), "utf8")).trigger?.http;
-    if (http) found.push({ id: file, method: http.method, path: http.path, auth: http.auth?.mode ?? "public" });
+    if (!http) continue;
+    for (const alias of [{}, ...(http.aliases ?? [])]) {
+      found.push({ id: file, method: http.method, path: http.path, ...alias, auth: http.auth?.mode ?? "public" });
+    }
   }
   // Reads first, then edits and creates, and what removes, archives or leaves last.
   const last = /\/(archive|leave|sign-out|bulk-delete-issues|bulk-archive-issues)$/;

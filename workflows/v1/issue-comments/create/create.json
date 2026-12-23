@@ -7,6 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/comments",
+      "aliases": [{ "path": "/api/v1/workspaces/:slug/projects/:project_id/issues/:issue_id/comments" }],
       "status": 201,
       "auth": { "mode": "required" },
       "body": {

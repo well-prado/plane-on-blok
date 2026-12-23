@@ -143,10 +143,10 @@ const cmt = (await j("POST", `${P}/issues/${iss}/comments`, { comment_html: "<p>
 assert.deepEqual((await j("GET", `${P}/comments/${cmt.id}/reactions`)).json, []);
 console.log("✔ 6b. Subscribe, page duplicate and comment reactions passed");
 
-// 7. Every http workflow answers: no 5xx, and none that requires a sign-in answers without one
+// 7. Every http route answers: no 5xx, and none that requires a sign-in answers without one
 const swept = await sweepRoutes(plane);
 assert.deepEqual(swept.failures, [], `routes that failed:\n${swept.failures.join("\n")}`);
-console.log(`✔ 7. All ${swept.routes} http workflows answered (${swept.guarded} refuse an anonymous caller)`);
+console.log(`✔ 7. All ${swept.routes} http routes answered (${swept.guarded} refuse an anonymous caller)`);
 
 // 8. The API's own description is for operators (scope blok:studio), not for every account
 assert.equal((await j("GET", "/openapi.json", undefined, null)).status, 401);
