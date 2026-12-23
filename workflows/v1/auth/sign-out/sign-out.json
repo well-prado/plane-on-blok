@@ -1,27 +1,10 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "auth-sign-out",
+  "name": "auth/sign-out",
+  "description": "Ends the caller's session.",
   "version": "1.0.0",
-  "trigger": {
-    "http": {
-      "method": "POST",
-      "path": "/auth/sign-out",
-      "status": 200,
-      "auth": {
-        "mode": "public"
-      }
-    }
-  },
-  "steps": [
-    {
-      "name": "csrf",
-      "node": "crypto/random@1",
-      "inputs": {
-        "bytes": 32,
-        "encoding": "hex"
-      }
-    }
-  ],
+  "trigger": { "http": { "method": "POST", "path": "/auth/sign-out", "status": 200, "auth": { "mode": "public" } } },
+  "steps": [{ "name": "csrf", "node": "crypto/random@1", "inputs": { "bytes": 32, "encoding": "hex" } }],
   "result": {
     "$http": {
       "status": 200,
@@ -31,9 +14,7 @@
           "session-id=; HttpOnly; Secure; Max-Age=0; Path=/; SameSite=Lax"
         ]
       },
-      "body": {
-        "message": "Signed out"
-      }
+      "body": { "message": "Signed out" }
     }
   }
 }

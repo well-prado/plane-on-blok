@@ -1,0 +1,12 @@
+{
+  "description": "The work items a request adds, removes or changes: `issues`, or one in `issue_id`.",
+  "type": "object",
+  "properties": {
+    "issues": {
+      "type": ["array", "null"],
+      "items": { "type": "string" },
+      "description": "A list of ids; null is the same as leaving it out."
+    },
+    "issue_id": { "type": ["string", "null"] }
+  }
+}

@@ -35,29 +35,14 @@
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "assetId": "00000000-0000-4000-8000-000000000011",
-        "body": {
-          "file": {
-            "filename": "a.txt",
-            "contentType": "text/plain",
-            "base64": "aGk="
-          }
-        }
+        "body": { "file": { "filename": "a.txt", "contentType": "text/plain", "base64": "aGk=" } }
       },
       "expect": {
-        "output": {
-          "id": "00000000-0000-4000-8000-000000000011",
-          "size": 2
-        },
+        "output": { "id": "00000000-0000-4000-8000-000000000011", "size": 2 },
         "sql": [
           {
             "sql": "SELECT convert_from(content, 'UTF8') AS text, is_uploaded, size_bytes FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000011'",
-            "rows": [
-              {
-                "text": "hi",
-                "is_uploaded": true,
-                "size_bytes": 2
-              }
-            ]
+            "rows": [{ "text": "hi", "is_uploaded": true, "size_bytes": 2 }]
           },
           {
             "sql": "SELECT filename, issue_id, storage_key FROM issue_attachments WHERE id = '00000000-0000-4000-8000-000000000011'",
@@ -77,24 +62,14 @@
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000002",
         "assetId": "00000000-0000-4000-8000-000000000012",
-        "body": {
-          "file": {
-            "filename": "a.txt",
-            "contentType": "text/plain",
-            "base64": "aGk="
-          }
-        }
+        "body": { "file": { "filename": "a.txt", "contentType": "text/plain", "base64": "aGk=" } }
       },
       "expect": {
         "error": "not_found",
         "sql": [
           {
             "sql": "SELECT is_uploaded FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000012'",
-            "rows": [
-              {
-                "is_uploaded": false
-              }
-            ]
+            "rows": [{ "is_uploaded": false }]
           }
         ]
       }
@@ -104,62 +79,35 @@
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "assetId": "00000000-0000-4000-8000-000000000013",
-        "body": {
-          "file": {
-            "filename": "a.txt",
-            "contentType": "text/plain",
-            "base64": "aGk="
-          }
-        }
+        "body": { "file": { "filename": "a.txt", "contentType": "text/plain", "base64": "aGk=" } }
       },
-      "expect": {
-        "error": "not_found"
-      }
+      "expect": { "error": "not_found" }
     },
     {
       "name": "a body with no file",
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "assetId": "00000000-0000-4000-8000-000000000012",
-        "body": {
-          "name": "a.txt"
-        }
+        "body": { "name": "a.txt" }
       },
-      "expect": {
-        "error": "invalid_input"
-      }
+      "expect": { "error": "invalid_input" }
     },
     {
       "name": "a bucket that does not answer leaves the file waiting",
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "assetId": "00000000-0000-4000-8000-000000000014",
-        "body": {
-          "file": {
-            "filename": "a.txt",
-            "contentType": "text/plain",
-            "base64": "aGk="
-          }
-        }
+        "body": { "file": { "filename": "a.txt", "contentType": "text/plain", "base64": "aGk=" } }
       },
       "connections": {
-        "storage": {
-          "endpoint": "http://127.0.0.1:9",
-          "bucket": "b",
-          "accessKeyId": "k",
-          "secretAccessKey": "s"
-        }
+        "storage": { "endpoint": "http://127.0.0.1:9", "bucket": "b", "accessKeyId": "k", "secretAccessKey": "s" }
       },
       "expect": {
         "error": "upstream_unavailable",
         "sql": [
           {
             "sql": "SELECT is_uploaded FROM file_assets WHERE id = '00000000-0000-4000-8000-000000000014'",
-            "rows": [
-              {
-                "is_uploaded": false
-              }
-            ]
+            "rows": [{ "is_uploaded": false }]
           }
         ]
       }
@@ -168,27 +116,11 @@
   "generate": {
     "type": "object",
     "properties": {
-      "actorId": {
-        "const": "00000000-0000-4000-8000-000000000001"
-      },
-      "assetId": {
-        "const": "00000000-0000-4000-8000-000000000011"
-      },
-      "body": {
-        "const": {
-          "file": {
-            "filename": "a.txt",
-            "contentType": "text/plain",
-            "base64": "aGk="
-          }
-        }
-      }
+      "actorId": { "const": "00000000-0000-4000-8000-000000000001" },
+      "assetId": { "const": "00000000-0000-4000-8000-000000000011" },
+      "body": { "const": { "file": { "filename": "a.txt", "contentType": "text/plain", "base64": "aGk=" } } }
     },
-    "required": [
-      "actorId",
-      "assetId",
-      "body"
-    ],
+    "required": ["actorId", "assetId", "body"],
     "additionalProperties": false
   }
 }

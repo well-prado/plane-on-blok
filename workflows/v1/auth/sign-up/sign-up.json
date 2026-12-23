@@ -1,20 +1,16 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "auth-sign-up",
+  "name": "auth/sign-up",
+  "description": "Creates an account, when the instance lets that email in, and signs it in.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/auth/sign-up",
       "status": 200,
-      "auth": {
-        "mode": "public"
-      },
-      "rateLimit": {
-        "limit": 5,
-        "per": "1m",
-        "by": "ip"
-      }
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 5, "per": "1m", "by": "ip" },
+      "body": { "$ref": "../../../../schemas/sign-up.json" }
     }
   },
   "steps": [
@@ -30,16 +26,8 @@
         "nextPath": "${request.body.next_path}",
         "accept": "${request.headers.accept}"
       },
-      "connect": {
-        "jwt": "jwt"
-      }
+      "connect": { "jwt": "jwt" }
     }
   ],
-  "result": {
-    "$http": {
-      "status": "${run.status}",
-      "headers": "${run.headers}",
-      "body": "${run.data}"
-    }
-  }
+  "result": { "$http": { "status": "${run.status}", "headers": "${run.headers}", "body": "${run.data}" } }
 }

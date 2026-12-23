@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pages/duplicate",
+  "description": "Copies a page of a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/duplicate",
+      "status": 201,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/duplicate",
+        "params": { "project": "${access.projectId}", "user": "${auth.subject}", "page": "${request.params.item_id}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

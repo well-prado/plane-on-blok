@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "favorite-projects/remove",
+  "description": "Takes a project out of the caller's favorites.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/user-favorite-projects/:project_id",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "favorites/remove",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "kind": "project",
+          "entity": "${request.params.project_id}"
+        }
+      }
+    }
+  ],
+  "result": null
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "favorites/create",
+  "description": "Creates a favorite of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/user-favorites",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "entity_type": { "type": ["string", "null"] },
+          "entity_identifier": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "parent": { "type": ["string", "null"] },
+          "project_id": { "type": ["string", "null"] },
+          "is_folder": { "type": ["boolean", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "favorites/create",
+        "params": { "workspace": "${access.workspaceId}", "user": "${auth.subject}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.favorite}"
+}

@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "view-get",
+  "name": "views/get",
+  "description": "Shows a view of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/views/:item_id",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [

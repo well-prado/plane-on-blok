@@ -1,33 +1,20 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "est-create",
+  "name": "estimates/create",
+  "description": "Creates an estimate of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/estimates",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
-        "required": [
-          "estimate_points"
-        ],
+        "required": ["estimate_points"],
         "properties": {
-          "estimate": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "estimate_points": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            }
-          }
+          "estimate": { "type": ["object", "null"] },
+          "estimate_points": { "type": "array", "items": { "type": "object" } }
         }
       }
     }
@@ -48,18 +35,11 @@
       "node": "db/query@1",
       "inputs": {
         "query": "estimates/problem",
-        "params": {
-          "body": "${request.body}",
-          "estimate": null
-        },
+        "params": { "body": "${request.body}", "estimate": null },
         "expect": 1
       }
     },
-    {
-      "fail": "invalid_input",
-      "if": "${check.rows.0.problem} != null",
-      "message": "${check.rows.0.problem}"
-    },
+    { "fail": "invalid_input", "if": "${check.rows.0.problem} != null", "message": "${check.rows.0.problem}" },
     {
       "transaction": "save",
       "steps": [
@@ -82,11 +62,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "estimates/points-add",
-            "params": {
-              "user": "${auth.subject}",
-              "body": "${request.body}",
-              "estimate": "${new.rows.0.id}"
-            }
+            "params": { "user": "${auth.subject}", "body": "${request.body}", "estimate": "${new.rows.0.id}" }
           }
         }
       ]
@@ -96,10 +72,7 @@
       "node": "db/query@1",
       "inputs": {
         "query": "estimates/get",
-        "params": {
-          "project": "${access.projectId}",
-          "estimate": "${new.rows.0.id}"
-        },
+        "params": { "project": "${access.projectId}", "estimate": "${new.rows.0.id}" },
         "expect": 1
       }
     }

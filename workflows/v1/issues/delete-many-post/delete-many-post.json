@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "issues/delete-many-post",
+  "description": "Deletes many work items at once, for a client that cannot send a body with DELETE.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/bulk-delete-issues",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "issue_ids": {
+            "type": ["array", "null"],
+            "items": { "type": "string" },
+            "description": "A list of ids; null is the same as leaving it out."
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "issues/delete-many",
+        "params": { "project": "${access.projectId}", "body": "${request.body}" }
+      }
+    }
+  ],
+  "result": { "deleted": "${run.rowsAffected}" }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "comment-reactions/remove",
+  "description": "Removes a reaction to a comment.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/comments/:comment_id/reactions/:reaction_code",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "comments/unreact",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "comment": "${request.params.comment_id}",
+          "reaction": "${request.params.reaction_code}"
+        }
+      }
+    }
+  ],
+  "result": null
+}

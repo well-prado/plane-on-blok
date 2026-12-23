@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces-auth/sign-in",
+  "description": "Signs a visitor of a public page in and takes them back to it.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/auth/spaces/sign-in",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 10, "per": "1m", "by": "ip" },
+      "body": { "$ref": "../../../../schemas/sign-in.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "plane/sign-in@1",
+      "inputs": {
+        "email": "${request.body.email}",
+        "password": "${request.body.password}",
+        "nextPath": "${request.body.next_path}",
+        "accept": "${request.headers.accept}",
+        "base": "/spaces"
+      },
+      "connect": { "jwt": "jwt" }
+    }
+  ],
+  "result": { "$http": { "status": "${run.status}", "headers": "${run.headers}", "body": "${run.data}" } }
+}

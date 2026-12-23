@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces/list-labels",
+  "description": "The labels of a published project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/public/anchor/:anchor/labels",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": { "query": "public/labels", "params": { "anchor": "${request.params.anchor}" } }
+    }
+  ],
+  "result": "${run.rows}"
+}

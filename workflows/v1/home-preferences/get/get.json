@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "home-preferences/get",
+  "description": "Shows a widget of the caller's home page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/home-preferences/:key",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "home/widget",
+        "params": { "key": "${request.params.key}", "workspace": "${access.workspaceId}", "user": "${auth.subject}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.widget}"
+}

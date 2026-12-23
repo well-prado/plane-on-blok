@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspaces/get-last-visited",
+  "description": "Shows the workspace the caller was in last.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/users/last-visited-workspace",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": { "query": "users/last-visited", "params": { "user": "${auth.subject}" }, "expect": 1 }
+    }
+  ],
+  "result": { "workspace_details": "${run.rows.0.workspace}", "project_details": [] }
+}

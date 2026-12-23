@@ -1,0 +1,10 @@
+{
+  "description": "How the caller sees a list: filters, display and layout, kept for them alone.",
+  "type": "object",
+  "properties": {
+    "filters": { "type": ["object", "null"] },
+    "rich_filters": { "type": ["object", "null"] },
+    "display_filters": { "type": ["object", "null"] },
+    "display_properties": { "type": ["object", "null"] }
+  }
+}

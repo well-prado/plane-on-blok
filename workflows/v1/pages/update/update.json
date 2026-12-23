@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pages/update",
+  "description": "Changes a page of a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/page.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${request.body.access} != null && ${request.body.access} != ${guard.rows.0.access} && ${guard.rows.0.is_owner} == false",
+      "message": "Access cannot be updated since this page is owned by someone else"
+    },
+    {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "new",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/update",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}",
+              "page": "${request.params.item_id}"
+            }
+          }
+        },
+        { "fail": "page_locked", "if": "${new.rowsAffected} == 0", "message": "The page is locked." },
+        {
+          "name": "clear",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/labels-clear",
+            "params": { "body": "${request.body}", "page": "${guard.rows.0.id}" }
+          }
+        },
+        {
+          "name": "labels",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/labels-add",
+            "params": { "body": "${request.body}", "page": "${guard.rows.0.id}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/get",
+        "params": { "project": "${access.projectId}", "user": "${auth.subject}", "page": "${request.params.item_id}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-analytics/export",
+  "description": "Refuses, with the reason, to export analytics: this Plane sends no email, and the official one mails the file.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/export-analytics",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "fail": "not_available",
+      "message": "This Plane sends no email, so it cannot mail an export; use Settings, Exports to download the work items."
+    }
+  ],
+  "result": { "sent": false }
+}

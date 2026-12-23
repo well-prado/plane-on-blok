@@ -4,75 +4,27 @@
   "input": {
     "type": "object",
     "properties": {
-      "actorId": {
-        "type": "string"
-      },
-      "assetId": {
-        "type": "string"
-      },
-      "body": {
-        "description": "A multipart form with the file in `file`."
-      }
+      "actorId": { "type": "string" },
+      "assetId": { "type": "string" },
+      "body": { "description": "A multipart form with the file in `file`." }
     },
-    "required": [
-      "actorId",
-      "assetId",
-      "body"
-    ],
+    "required": ["actorId", "assetId", "body"],
     "additionalProperties": false
   },
   "output": {
     "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "size": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "id",
-      "size"
-    ],
+    "properties": { "id": { "type": "string" }, "size": { "type": "integer" } },
+    "required": ["id", "size"],
     "additionalProperties": false
   },
-  "errors": [
-    "invalid_input",
-    "not_found",
-    "upstream_unavailable"
-  ],
-  "retryable": [
-    "upstream_unavailable"
-  ],
-  "effects": [
-    "db",
-    "s3.write"
-  ],
-  "uses": {
-    "modules": [
-      "plane/db@1",
-      "plane/attachments@1"
-    ]
-  },
-  "connections": {
-    "storage": {
-      "provider": "s3",
-      "optional": true
-    }
-  },
+  "errors": ["invalid_input", "not_found", "upstream_unavailable"],
+  "retryable": ["upstream_unavailable"],
+  "effects": ["db", "s3.write"],
+  "uses": { "modules": ["plane/db@1", "plane/attachments@1"] },
+  "connections": { "storage": { "provider": "s3", "optional": true } },
   "reuse": {
-    "checked": [
-      "plane/asset-upload@1",
-      "@blok/storage",
-      "s3/put-object@1"
-    ],
+    "checked": ["plane/asset-upload@1", "@blok/storage", "s3/put-object@1"],
     "why": "plane/asset-upload@1 makes a new row for bytes sent in one request; Plane's web app announces the file first and sends the bytes to the address it gets back, so this fills that row, once, for its own sender."
   },
-  "properties": [
-    {
-      "name": "only the announced file is filled",
-      "holds": "output.id == input.assetId"
-    }
-  ]
+  "properties": [{ "name": "only the announced file is filled", "holds": "output.id == input.assetId" }]
 }

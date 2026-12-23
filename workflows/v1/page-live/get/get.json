@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "page-live/get",
+  "description": "What a live editor of a page still lacks.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/live",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "query": { "type": "object", "properties": { "after": { "type": "integer", "minimum": 0 } } }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/live",
+        "params": {
+          "project": "${access.projectId}",
+          "page": "${request.params.item_id}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "after": "${request.query.after}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0}"
+}

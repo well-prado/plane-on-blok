@@ -1,0 +1,18 @@
+{
+  "description": "A work item sent to a project's intake, in `issue` or flat.",
+  "type": "object",
+  "properties": {
+    "source": { "type": ["string", "null"] },
+    "issue": {
+      "type": ["object", "null"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "description_html": { "type": ["string", "null"] },
+        "priority": { "enum": ["urgent", "high", "medium", "low", "none", "", null] }
+      }
+    },
+    "name": { "type": ["string", "null"] },
+    "description_html": { "type": ["string", "null"] },
+    "priority": { "enum": ["urgent", "high", "medium", "low", "none", "", null] }
+  }
+}

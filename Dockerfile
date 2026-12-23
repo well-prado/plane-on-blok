@@ -1,7 +1,7 @@
 # Plane on BLOK 3, one container: the BLOK app (Plane's API, ported) serves Plane's own web app at /,
 # its admin (God Mode) at /god-mode/ and its public pages (Spaces) at /spaces/ from public/, built here
 # from Plane's source at the commit in front/PLANE_COMMIT with our patches (front/patches/*.patch).
-ARG BLOKCTL_IMAGE=ghcr.io/well-prado/blokctl:3.0.0-beta.21
+ARG BLOKCTL_IMAGE=ghcr.io/well-prado/blokctl:3.0.0-beta.22
 FROM ${BLOKCTL_IMAGE} AS blok-bin
 
 FROM node:22-bookworm AS front
@@ -41,6 +41,7 @@ COPY --chown=blok:blok lib lib
 COPY --chown=blok:blok migrations migrations
 COPY --chown=blok:blok nodes nodes
 COPY --chown=blok:blok queries queries
+COPY --chown=blok:blok schemas schemas
 COPY --chown=blok:blok workflows workflows
 USER blok
 ENV PORT=8080

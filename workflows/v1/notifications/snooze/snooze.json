@@ -1,28 +1,18 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "notifications-snooze",
+  "name": "notifications/snooze",
+  "description": "Puts a notification off until later.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "PATCH",
       "path": "/api/workspaces/:slug/users/notifications/:pk",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
-        "required": [
-          "snoozed_till"
-        ],
-        "properties": {
-          "snoozed_till": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
+        "required": ["snoozed_till"],
+        "properties": { "snoozed_till": { "type": ["string", "null"] } }
       }
     }
   },
@@ -30,10 +20,7 @@
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
     },
     {
       "name": "run",
@@ -41,9 +28,7 @@
       "inputs": {
         "query": "notifications/mark",
         "params": {
-          "edit": {
-            "snoozed_till": "${request.body.snoozed_till}"
-          },
+          "edit": { "snoozed_till": "${request.body.snoozed_till}" },
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}",
           "notification": "${request.params.pk}"

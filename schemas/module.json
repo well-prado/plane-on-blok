@@ -1,0 +1,7 @@
+{
+  "description": "A module as a request writes it.",
+  "type": "object",
+  "properties": {
+    "status": { "enum": ["backlog", "planned", "in-progress", "paused", "completed", "cancelled", null] }
+  }
+}

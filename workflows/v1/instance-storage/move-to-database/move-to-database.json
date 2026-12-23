@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "instance-storage/move-to-database",
+  "description": "Copies files from the bucket into the database, some at a time.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/instances/storage/attachments-to-database",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 100 } },
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "admin",
+      "node": "db/query@1",
+      "inputs": { "query": "instance/is-admin", "params": { "user": "${auth.subject}" }, "expect": 1 }
+    },
+    { "fail": "forbidden", "if": "${admin.rows.0.admin} != true", "message": "Instance admin access required." },
+    {
+      "name": "run",
+      "node": "plane/asset-to-database@1",
+      "retries": 0,
+      "connect": { "storage": "storage" },
+      "inputs": { "limit": "${request.body.limit}" }
+    }
+  ],
+  "result": "${run}"
+}

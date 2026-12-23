@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces-issues/add-reaction",
+  "description": "Reacts to an issue.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/public/anchor/:anchor/issues/:issue_id/reactions",
+      "status": 201,
+      "auth": { "mode": "required" },
+      "rateLimit": { "limit": 60, "per": "1m" },
+      "body": {
+        "type": "object",
+        "required": ["reaction"],
+        "properties": { "reaction": { "type": "string", "minLength": 1, "maxLength": 64 } }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "public/reaction-add",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "issue": "${request.params.issue_id}",
+          "reaction": "${request.body.reaction}",
+          "actor": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0}"
+}

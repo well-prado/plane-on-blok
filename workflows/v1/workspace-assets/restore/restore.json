@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/restore",
+  "description": "Restores a file of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/workspaces/:slug/restore/:asset_id",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/restore",
+        "params": {
+          "user": "${auth.subject}",
+          "workspace": "${request.params.slug}",
+          "asset": "${request.params.asset_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": { "restored": true, "asset_id": "${request.params.asset_id}" }
+}

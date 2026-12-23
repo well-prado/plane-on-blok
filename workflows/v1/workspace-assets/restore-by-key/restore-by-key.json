@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/restore-by-key",
+  "description": "Restores a deleted file of a workspace (Plane's older route).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/file-assets/:workspace_id/:asset_key/restore",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/restore",
+        "params": {
+          "user": "${auth.subject}",
+          "workspace": "${request.params.workspace_id}",
+          "asset": "${request.params.asset_key}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": { "restored": true, "asset_id": "${request.params.asset_key}" }
+}

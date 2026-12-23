@@ -1,0 +1,5 @@
+{
+  "description": "A person's email and password; a browser's form also says where to go next.",
+  "type": "object",
+  "properties": { "email": { "type": "string" }, "password": { "type": "string" }, "next_path": { "type": "string" } }
+}

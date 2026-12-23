@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "states/create",
+  "description": "Creates a state of a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/states",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "errors": { "state_name_taken": 400, "sql_constraint_failed": 400 },
+      "body": { "$ref": "../../../../schemas/state.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "name",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/state-name-taken",
+        "params": { "project": "${access.projectId}", "state": null, "body": "${request.body}" },
+        "expect": 1
+      }
+    },
+    { "fail": "state_name_taken", "if": "${name.rows.0.taken} == true", "message": "The state name is already taken" },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/state-create",
+        "params": { "workspace": "${access.workspaceId}", "project": "${access.projectId}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.state}"
+}

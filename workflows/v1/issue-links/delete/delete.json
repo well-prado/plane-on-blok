@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "issue-links/delete",
+  "description": "Deletes a link of a work item.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-links/:item_id",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member",
+        "issueId": "${request.params.issue_id}"
+      }
+    },
+    {
+      "name": "old",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/link",
+        "params": {
+          "project": "${access.projectId}",
+          "issue": "${request.params.issue_id}",
+          "link": "${request.params.item_id}",
+          "body": null
+        },
+        "expect": 1
+      }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/log",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "user": "${auth.subject}",
+              "was": "${old.rows.0.url}",
+              "becomes": "",
+              "old_id": null,
+              "new_id": null,
+              "verb": "deleted",
+              "field": "link",
+              "comment": "deleted the link"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/link-delete",
+            "params": {
+              "project": "${access.projectId}",
+              "issue": "${request.params.issue_id}",
+              "link": "${request.params.item_id}"
+            },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

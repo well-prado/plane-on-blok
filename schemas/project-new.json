@@ -1,0 +1,12 @@
+{
+  "description": "A new project: only its identifier is required.",
+  "type": "object",
+  "required": ["identifier"],
+  "properties": {
+    "identifier": { "type": "string", "pattern": "^\\s*[A-Za-z0-9]{1,12}\\s*$" },
+    "name": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "network": { "type": ["integer", "null"] },
+    "project_lead": { "type": ["string", "null"] }
+  }
+}

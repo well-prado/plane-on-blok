@@ -1,0 +1,10 @@
+{
+  "description": "A new workspace: only its slug is required.",
+  "type": "object",
+  "required": ["slug"],
+  "properties": {
+    "slug": { "type": "string", "pattern": "^\\s*[A-Za-z0-9][A-Za-z0-9-]{1,48}\\s*$" },
+    "name": { "type": ["string", "null"] },
+    "organization_size": { "type": ["string", "null"] }
+  }
+}

@@ -1,32 +1,15 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "inst-get",
+  "name": "instance/get",
+  "description": "What the web app needs to know about this Plane before anyone signs in.",
   "version": "1.0.0",
-  "trigger": {
-    "http": {
-      "method": "GET",
-      "path": "/api/instances",
-      "status": 200,
-      "auth": {
-        "mode": "optional"
-      }
-    }
-  },
+  "trigger": { "http": { "method": "GET", "path": "/api/instances", "status": 200, "auth": { "mode": "optional" } } },
   "steps": [
     {
       "name": "run",
       "node": "db/query@1",
-      "inputs": {
-        "query": "instance/get",
-        "params": {
-          "user": "${auth.subject}"
-        },
-        "expect": 1
-      }
+      "inputs": { "query": "instance/get", "params": { "user": "${auth.subject}" }, "expect": 1 }
     }
   ],
-  "result": {
-    "config": "${run.rows.0.config}",
-    "instance": "${run.rows.0.instance}"
-  }
+  "result": { "config": "${run.rows.0.config}", "instance": "${run.rows.0.instance}" }
 }

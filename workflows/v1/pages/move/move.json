@@ -1,25 +1,18 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "page-move",
+  "name": "pages/move",
+  "description": "Moves a page to another project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/move",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
-        "required": [
-          "new_project_id"
-        ],
-        "properties": {
-          "new_project_id": {
-            "type": "string"
-          }
-        }
+        "required": ["new_project_id"],
+        "properties": { "new_project_id": { "type": "string" } }
       }
     }
   },
@@ -69,12 +62,7 @@
         {
           "name": "children",
           "node": "db/write@1",
-          "inputs": {
-            "query": "pages/orphan",
-            "params": {
-              "page": "${request.params.item_id}"
-            }
-          }
+          "inputs": { "query": "pages/orphan", "params": { "page": "${request.params.item_id}" } }
         },
         {
           "name": "run",
@@ -93,22 +81,14 @@
         {
           "name": "labels",
           "node": "db/write@1",
-          "inputs": {
-            "query": "pages/drop-labels",
-            "params": {
-              "page": "${run.rows.0.id}"
-            }
-          }
+          "inputs": { "query": "pages/drop-labels", "params": { "page": "${run.rows.0.id}" } }
         },
         {
           "name": "favorites",
           "node": "db/write@1",
           "inputs": {
             "query": "pages/move-favorites",
-            "params": {
-              "page": "${run.rows.0.id}",
-              "target": "${target.projectId}"
-            }
+            "params": { "page": "${run.rows.0.id}", "target": "${target.projectId}" }
           }
         }
       ]
@@ -118,11 +98,7 @@
       "node": "db/query@1",
       "inputs": {
         "query": "pages/get",
-        "params": {
-          "user": "${auth.subject}",
-          "project": "${target.projectId}",
-          "page": "${request.params.item_id}"
-        },
+        "params": { "user": "${auth.subject}", "project": "${target.projectId}", "page": "${request.params.item_id}" },
         "expect": 1
       }
     }

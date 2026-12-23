@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "favorite-modules/add",
+  "description": "Makes a module a favorite of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/user-favorite-modules",
+      "status": 204,
+      "auth": { "mode": "required" },
+      "body": { "type": "object", "properties": { "module": { "type": "string" } }, "required": ["module"] }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "favorites/create",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "body": { "entity_type": "module", "entity_identifier": "${request.body.module}" }
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}
