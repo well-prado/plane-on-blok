@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "page-unarchive",
+  "name": "pages/unarchive",
+  "description": "Takes a page of a project out of the archive.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "DELETE",
       "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/archive",
       "status": 204,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
@@ -47,11 +46,7 @@
       "node": "db/write@1",
       "inputs": {
         "query": "pages/archive",
-        "params": {
-          "project": "${access.projectId}",
-          "page": "${request.params.item_id}",
-          "archived": false
-        }
+        "params": { "project": "${access.projectId}", "page": "${request.params.item_id}", "archived": false }
       }
     }
   ],

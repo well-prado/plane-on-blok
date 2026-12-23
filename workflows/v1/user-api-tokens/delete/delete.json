@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "user-api-tokens/delete",
+  "description": "Deletes a personal API token: it stops signing in at once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": { "method": "DELETE", "path": "/api/users/api-tokens/:pk", "status": 204, "auth": { "mode": "required" } }
+  },
+  "steps": [
+    {
+      "name": "own",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "tokens/own",
+        "params": { "id": "${request.params.pk}", "user": "${auth.subject}", "workspace": null }
+      }
+    },
+    { "fail": "not_found", "if": "${own.rows.0.id} == null", "message": "This token does not exist, or is not yours." },
+    { "name": "revoked", "node": "jwt/revoke@1", "inputs": { "token": "${own.rows.0.token}" } },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": { "query": "tokens/delete", "params": { "id": "${own.rows.0.id}" } }
+    }
+  ],
+  "result": null
+}

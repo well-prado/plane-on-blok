@@ -1,0 +1,9 @@
+{
+  "description": "A link kept in a module; http:// is added when the address has no scheme.",
+  "type": "object",
+  "properties": {
+    "url": { "type": ["string", "null"] },
+    "title": { "type": ["string", "null"] },
+    "metadata": { "type": ["object", "null"] }
+  }
+}

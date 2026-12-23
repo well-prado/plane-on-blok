@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "labels/create-many",
+  "description": "Creates many labels at once.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/bulk-create-labels",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": { "labels": { "type": ["array", "null"], "description": "Each one a name, or {name, color}." } }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/label-create-many",
+        "params": { "workspace": "${access.workspaceId}", "project": "${access.projectId}", "body": "${request.body}" }
+      }
+    }
+  ],
+  "result": "${run.rows}"
+}

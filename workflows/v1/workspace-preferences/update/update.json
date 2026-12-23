@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-preferences/update",
+  "description": "Changes the display settings of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/user-properties",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "filters": { "type": ["object", "null"] },
+          "rich_filters": { "type": ["object", "null"] },
+          "display_filters": { "type": ["object", "null"] },
+          "display_properties": { "type": ["object", "null"] },
+          "navigation_project_limit": { "type": ["integer", "null"] },
+          "navigation_control_preference": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "workspaces/view-update",
+        "params": { "workspace": "${access.workspaceId}", "user": "${auth.subject}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.view}"
+}

@@ -1,36 +1,28 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "exp-download",
+  "name": "exports/download",
+  "description": "Downloads an export.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/export-issues/:export_id/download",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "member"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
     },
     {
       "name": "run",
       "node": "db/query@1",
       "inputs": {
         "query": "exports/file",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "export": "${request.params.export_id}"
-        },
+        "params": { "workspace": "${access.workspaceId}", "export": "${request.params.export_id}" },
         "expect": 1
       }
     }

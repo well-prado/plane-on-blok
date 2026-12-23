@@ -1,0 +1,13 @@
+{
+  "description": "A cycle: both dates, or none.",
+  "type": "object",
+  "properties": {
+    "name": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "start_date": { "type": ["string", "null"] },
+    "end_date": { "type": ["string", "null"] },
+    "sort_order": { "type": ["number", "null"] },
+    "view_props": { "type": ["object", "null"] },
+    "logo_props": { "type": ["object", "null"] }
+  }
+}

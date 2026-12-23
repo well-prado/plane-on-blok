@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "intake-issues/delete",
+  "description": "Deletes an intake item of a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/inbox-issues/:item_id",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "intake/find",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "item": "${request.params.item_id}",
+          "body": null
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${access.role} < 20 && ${found.rows.0.mine} != true",
+      "message": "Only admin or creator can delete the work item"
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "issue",
+          "node": "db/write@1",
+          "inputs": { "query": "intake/delete", "params": { "item": "${found.rows.0.id}" } }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": { "query": "intake/forget", "params": { "item": "${found.rows.0.id}" } }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

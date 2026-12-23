@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "cyc-get",
+  "name": "cycles/get",
+  "description": "Shows a cycle of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/cycles/:item_id",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
@@ -27,11 +26,7 @@
       "node": "db/query@1",
       "inputs": {
         "query": "cycles/get",
-        "params": {
-          "project": "${access.projectId}",
-          "user": "${auth.subject}",
-          "cycle": "${request.params.item_id}"
-        },
+        "params": { "project": "${access.projectId}", "user": "${auth.subject}", "cycle": "${request.params.item_id}" },
         "expect": 1
       }
     }

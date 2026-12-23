@@ -1,20 +1,16 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "auth-sign-in",
+  "name": "auth/sign-in",
+  "description": "Signs a person in with an email and a password.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/auth/sign-in",
       "status": 200,
-      "auth": {
-        "mode": "public"
-      },
-      "rateLimit": {
-        "limit": 10,
-        "per": "1m",
-        "by": "ip"
-      }
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 10, "per": "1m", "by": "ip" },
+      "body": { "$ref": "../../../../schemas/sign-in.json" }
     }
   },
   "steps": [
@@ -27,16 +23,8 @@
         "nextPath": "${request.body.next_path}",
         "accept": "${request.headers.accept}"
       },
-      "connect": {
-        "jwt": "jwt"
-      }
+      "connect": { "jwt": "jwt" }
     }
   ],
-  "result": {
-    "$http": {
-      "status": "${run.status}",
-      "headers": "${run.headers}",
-      "body": "${run.data}"
-    }
-  }
+  "result": { "$http": { "status": "${run.status}", "headers": "${run.headers}", "body": "${run.data}" } }
 }

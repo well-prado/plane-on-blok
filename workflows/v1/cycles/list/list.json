@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "cyc-list",
+  "name": "cycles/list",
+  "description": "Lists the cycles of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/cycles",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [

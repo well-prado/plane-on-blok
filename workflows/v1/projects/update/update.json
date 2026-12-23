@@ -1,0 +1,84 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "projects/update",
+  "description": "Changes a project of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "identifier": { "type": ["string", "null"] },
+          "description": { "type": ["string", "null"] },
+          "network": { "type": ["integer", "null"] },
+          "logo_props": { "type": ["object", "null"] },
+          "cycle_view": { "type": ["boolean", "null"] },
+          "module_view": { "type": ["boolean", "null"] },
+          "issue_views_view": { "type": ["boolean", "null"] },
+          "page_view": { "type": ["boolean", "null"] },
+          "inbox_view": { "type": ["boolean", "null"] },
+          "intake_view": { "type": ["boolean", "null"] },
+          "guest_view_all_features": { "type": ["boolean", "null"] },
+          "archive_in": { "type": ["integer", "null"] },
+          "close_in": { "type": ["integer", "null"] },
+          "timezone": { "type": ["string", "null"] },
+          "project_lead": { "type": ["string", "null"] },
+          "default_assignee": { "type": ["string", "null"] },
+          "default_state": { "type": ["string", "null"] },
+          "estimate": { "type": ["string", "null"] },
+          "cover_image_url": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "admin"
+      }
+    },
+    {
+      "name": "taken",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/identifier",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "identifier": "${request.body.identifier}",
+          "project": "${access.projectId}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "identifier_exists",
+      "if": "${taken.rows.0.exists} == true",
+      "message": "The project identifier is already taken"
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/update",
+        "params": {
+          "user": "${auth.subject}",
+          "project": "${access.projectId}",
+          "role": "${access.role}",
+          "body": "${request.body}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.project}"
+}

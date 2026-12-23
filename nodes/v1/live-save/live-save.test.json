@@ -18,9 +18,7 @@
     {
       "name": "saves the text, the title and a version, and drops the changes the document holds",
       "setup": [
-        {
-          "sql": "DELETE FROM page_live"
-        },
+        { "sql": "DELETE FROM page_live" },
         {
           "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
         },
@@ -38,44 +36,17 @@
         "name": "Plan B"
       },
       "expect": {
-        "output": {
-          "saved": true
-        },
+        "output": { "saved": true },
         "sql": [
           {
             "sql": "SELECT name, description_html FROM pages WHERE id = '00000000-0000-4000-8000-00000000000d'",
-            "rows": [
-              {
-                "name": "Plan B",
-                "description_html": "<p>v2</p>"
-              }
-            ]
+            "rows": [{ "name": "Plan B", "description_html": "<p>v2</p>" }]
           },
-          {
-            "sql": "SELECT seq FROM page_live_updates",
-            "rows": [
-              {
-                "seq": 2
-              }
-            ]
-          },
-          {
-            "sql": "SELECT description_html FROM page_versions",
-            "rows": [
-              {
-                "description_html": "<p>v2</p>"
-              }
-            ]
-          },
+          { "sql": "SELECT seq FROM page_live_updates", "rows": [{ "seq": 2 }] },
+          { "sql": "SELECT description_html FROM page_versions", "rows": [{ "description_html": "<p>v2</p>" }] },
           {
             "sql": "SELECT state_seq, html_rev, name_rev FROM page_live",
-            "rows": [
-              {
-                "state_seq": 1,
-                "html_rev": 1,
-                "name_rev": 1
-              }
-            ]
+            "rows": [{ "state_seq": 1, "html_rev": 1, "name_rev": 1 }]
           }
         ]
       }
@@ -83,15 +54,11 @@
     {
       "name": "never over a text written outside the editor",
       "setup": [
-        {
-          "sql": "DELETE FROM page_live"
-        },
+        { "sql": "DELETE FROM page_live" },
         {
           "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
         },
-        {
-          "sql": "UPDATE pages SET description_html = '<p>api</p>' WHERE id = '00000000-0000-4000-8000-00000000000d'"
-        }
+        { "sql": "UPDATE pages SET description_html = '<p>api</p>' WHERE id = '00000000-0000-4000-8000-00000000000d'" }
       ],
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
@@ -103,17 +70,11 @@
         "name": "Plan B"
       },
       "expect": {
-        "output": {
-          "saved": false
-        },
+        "output": { "saved": false },
         "sql": [
           {
             "sql": "SELECT description_html FROM pages WHERE id = '00000000-0000-4000-8000-00000000000d'",
-            "rows": [
-              {
-                "description_html": "<p>api</p>"
-              }
-            ]
+            "rows": [{ "description_html": "<p>api</p>" }]
           }
         ]
       }
@@ -121,9 +82,7 @@
     {
       "name": "nor changes that do not exist",
       "setup": [
-        {
-          "sql": "DELETE FROM page_live"
-        },
+        { "sql": "DELETE FROM page_live" },
         {
           "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
         }
@@ -137,11 +96,7 @@
         "html": "<p>v2</p>",
         "name": "Plan B"
       },
-      "expect": {
-        "output": {
-          "saved": false
-        }
-      }
+      "expect": { "output": { "saved": false } }
     },
     {
       "name": "not base64",
@@ -154,9 +109,7 @@
         "html": "<p>v2</p>",
         "name": "Plan B"
       },
-      "expect": {
-        "error": "invalid_input"
-      }
+      "expect": { "error": "invalid_input" }
     },
     {
       "name": "a locked page",
@@ -169,9 +122,7 @@
         "html": "<p>v2</p>",
         "name": "Plan B"
       },
-      "expect": {
-        "error": "page_locked"
-      }
+      "expect": { "error": "page_locked" }
     },
     {
       "name": "somebody else's private page",
@@ -184,9 +135,7 @@
         "html": "<p>v2</p>",
         "name": "Plan B"
       },
-      "expect": {
-        "error": "not_found"
-      }
+      "expect": { "error": "not_found" }
     }
   ]
 }

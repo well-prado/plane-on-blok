@@ -1,51 +1,24 @@
 {
   "node": "plane/sign-up@1",
-  "connections": {
-    "jwt": {
-      "secret": "test-only"
-    }
-  },
+  "connections": { "jwt": { "secret": "test-only" } },
   "cases": [
     {
       "name": "the first account is the instance's admin",
-      "input": {
-        "email": "Bob@Else.dev",
-        "password": "a long password",
-        "accept": "application/json"
-      },
+      "input": { "email": "Bob@Else.dev", "password": "a long password", "accept": "application/json" },
       "expect": {
-        "output": {
-          "status": 201,
-          "data": {
-            "user": {
-              "email": "bob@else.dev",
-              "display_name": "bob"
-            }
-          }
-        },
+        "output": { "status": 201, "data": { "user": { "email": "bob@else.dev", "display_name": "bob" } } },
         "sql": [
           {
             "sql": "SELECT u.is_instance_admin, p.is_onboarded FROM users u JOIN user_profiles p ON p.user_id = u.id",
-            "rows": [
-              {
-                "is_instance_admin": true,
-                "is_onboarded": true
-              }
-            ]
+            "rows": [{ "is_instance_admin": true, "is_onboarded": true }]
           }
         ]
       }
     },
     {
       "name": "then nobody without an invite",
-      "input": {
-        "email": "eve@else.dev",
-        "password": "a long password",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "invalid_credentials"
-      }
+      "input": { "email": "eve@else.dev", "password": "a long password", "accept": "application/json" },
+      "expect": { "error": "invalid_credentials" }
     },
     {
       "name": "an open instance takes anyone, not as an admin",
@@ -62,74 +35,37 @@
         }
       ],
       "expect": {
-        "output": {
-          "status": 201,
-          "data": {
-            "user": {
-              "display_name": "Cid Ross",
-              "first_name": "Cid"
-            }
-          }
-        },
+        "output": { "status": 201, "data": { "user": { "display_name": "Cid Ross", "first_name": "Cid" } } },
         "sql": [
           {
             "sql": "SELECT is_instance_admin FROM users WHERE email = 'cid@else.dev'",
-            "rows": [
-              {
-                "is_instance_admin": false
-              }
-            ]
+            "rows": [{ "is_instance_admin": false }]
           }
         ]
       }
     },
     {
       "name": "a taken email",
-      "input": {
-        "email": "Bob@else.dev",
-        "password": "a long password",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "email_exists"
-      }
+      "input": { "email": "Bob@else.dev", "password": "a long password", "accept": "application/json" },
+      "expect": { "error": "email_exists" }
     },
     {
       "name": "not an email",
-      "input": {
-        "email": "bob",
-        "password": "a long password",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "invalid_email"
-      }
+      "input": { "email": "bob", "password": "a long password", "accept": "application/json" },
+      "expect": { "error": "invalid_email" }
     },
     {
       "name": "a short password",
-      "input": {
-        "email": "Bob@Else.dev",
-        "password": "short",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "weak_password"
-      }
+      "input": { "email": "Bob@Else.dev", "password": "short", "accept": "application/json" },
+      "expect": { "error": "weak_password" }
     },
     {
       "name": "a short password in a browser's form",
-      "input": {
-        "email": "Bob@Else.dev",
-        "password": "short",
-        "accept": "text/html",
-        "base": "/spaces"
-      },
+      "input": { "email": "Bob@Else.dev", "password": "short", "accept": "text/html", "base": "/spaces" },
       "expect": {
         "output": {
           "status": 302,
-          "headers": {
-            "location": "/spaces/?error_code=5021&email=bob%40else.dev&next_path=%2F"
-          }
+          "headers": { "location": "/spaces/?error_code=5021&email=bob%40else.dev&next_path=%2F" }
         }
       }
     }

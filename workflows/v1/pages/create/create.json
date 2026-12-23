@@ -1,78 +1,15 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "pages-create",
+  "name": "pages/create",
+  "description": "Creates a page of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/pages",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
-      "body": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "description_html": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "color": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "access": {
-            "enum": [
-              0,
-              1,
-              null
-            ]
-          },
-          "is_locked": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "logo_props": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "view_props": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "labels": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "parent": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      }
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/page.json" }
     }
   },
   "steps": [
@@ -108,10 +45,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "pages/labels-add",
-            "params": {
-              "body": "${request.body}",
-              "page": "${new.rows.0.id}"
-            }
+            "params": { "body": "${request.body}", "page": "${new.rows.0.id}" }
           }
         }
       ]
@@ -121,11 +55,7 @@
       "node": "db/query@1",
       "inputs": {
         "query": "pages/get",
-        "params": {
-          "project": "${access.projectId}",
-          "user": "${auth.subject}",
-          "page": "${new.rows.0.id}"
-        },
+        "params": { "project": "${access.projectId}", "user": "${auth.subject}", "page": "${new.rows.0.id}" },
         "expect": 1
       }
     }

@@ -1,0 +1,12 @@
+{
+  "description": "A new account; a browser's form also says where to go next.",
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "password": { "type": "string" },
+    "first_name": { "type": "string" },
+    "last_name": { "type": "string" },
+    "display_name": { "type": "string" },
+    "next_path": { "type": "string" }
+  }
+}

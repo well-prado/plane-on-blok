@@ -1,69 +1,15 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "views-create",
+  "name": "views/create",
+  "description": "Creates a view of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/views",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
-      "body": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "filters": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "rich_filters": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "display_filters": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "display_properties": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "logo_props": {
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "access": {
-            "enum": [
-              0,
-              1,
-              null
-            ]
-          }
-        }
-      }
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/view.json" }
     }
   },
   "steps": [

@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "notifications/mark-all-read",
+  "description": "Marks all of the caller's notifications as read.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/users/notifications/mark-all-read",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": ["object", "null"],
+        "properties": {
+          "snoozed": { "type": ["boolean", "null"] },
+          "archived": { "type": ["boolean", "null"] },
+          "type": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "notifications/read-all",
+        "params": { "body": "${request.body}", "workspace": "${access.workspaceId}", "user": "${auth.subject}" }
+      }
+    }
+  ],
+  "result": { "message": "All notifications marked as read" }
+}

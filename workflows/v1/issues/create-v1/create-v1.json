@@ -1,110 +1,15 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "iss-create-v1",
+  "name": "issues/create-v1",
+  "description": "Creates a work item (public API).",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/v1/workspaces/:slug/projects/:project_id/issues",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
-      "body": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "description_html": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "priority": {
-            "enum": [
-              "urgent",
-              "high",
-              "medium",
-              "low",
-              "none",
-              "",
-              null
-            ]
-          },
-          "state_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "state": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "parent_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "parent": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "estimate_point": {
-            "type": [
-              "string",
-              "number",
-              "null"
-            ]
-          },
-          "start_date": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "target_date": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sort_order": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "assignee_ids": {
-            "description": "A list of ids; null is the same as leaving it out."
-          },
-          "assignees": {
-            "description": "A list of ids; null is the same as leaving it out."
-          },
-          "label_ids": {
-            "description": "A list of ids; null is the same as leaving it out."
-          },
-          "labels": {
-            "description": "A list of ids; null is the same as leaving it out."
-          },
-          "is_draft": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          }
-        }
-      }
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/work-item.json" }
     }
   },
   "steps": [
@@ -133,11 +38,7 @@
         "expect": 1
       }
     },
-    {
-      "fail": "invalid_state",
-      "if": "${refs.rows.0.wrong_state} == true",
-      "message": "State not in project."
-    },
+    { "fail": "invalid_state", "if": "${refs.rows.0.wrong_state} == true", "message": "State not in project." },
     {
       "fail": "invalid_input",
       "if": "${refs.rows.0.wrong_parent} == true",
@@ -148,24 +49,14 @@
       "if": "${refs.rows.0.wrong_dates} == true",
       "message": "Start date cannot exceed target date"
     },
-    {
-      "fail": "invalid_state",
-      "if": "${refs.rows.0.state} == null",
-      "message": "Project has no states."
-    },
+    { "fail": "invalid_state", "if": "${refs.rows.0.state} == null", "message": "Project has no states." },
     {
       "transaction": "make",
       "steps": [
         {
           "name": "number",
           "node": "db/write@1",
-          "inputs": {
-            "query": "issues/next-number",
-            "params": {
-              "project": "${access.projectId}"
-            },
-            "expect": 1
-          }
+          "inputs": { "query": "issues/next-number", "params": { "project": "${access.projectId}" }, "expect": 1 }
         },
         {
           "name": "made",
@@ -189,11 +80,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "issues/assign",
-            "params": {
-              "issue": "${made.rows.0.id}",
-              "body": "${request.body}",
-              "created": true
-            }
+            "params": { "issue": "${made.rows.0.id}", "body": "${request.body}", "created": true }
           }
         },
         {
@@ -201,11 +88,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "issues/label",
-            "params": {
-              "project": "${access.projectId}",
-              "issue": "${made.rows.0.id}",
-              "body": "${request.body}"
-            }
+            "params": { "project": "${access.projectId}", "issue": "${made.rows.0.id}", "body": "${request.body}" }
           }
         },
         {

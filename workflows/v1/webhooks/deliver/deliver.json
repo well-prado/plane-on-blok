@@ -1,24 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "webhook-deliver",
+  "name": "webhooks/deliver",
+  "description": "Sends one event to one webhook, signed, and notes the answer.",
   "version": "1.0.0",
-  "trigger": {
-    "queue": {
-      "name": "webhook-deliveries",
-      "concurrency": 4,
-      "maxAttempts": 1
-    }
-  },
+  "trigger": { "queue": { "name": "webhook-deliveries", "concurrency": 4, "maxAttempts": 1 } },
   "steps": [
     {
       "name": "claim",
       "node": "db/write@1",
-      "inputs": {
-        "query": "webhooks/claim",
-        "params": {
-          "delivery": "${request.body.delivery}"
-        }
-      }
+      "inputs": { "query": "webhooks/claim", "params": { "delivery": "${request.body.delivery}" } }
     },
     {
       "conditions": [
@@ -56,22 +46,12 @@
                   "name": "refused",
                   "node": "db/write@1",
                   "if": "${error.code} == \"http_refused\"",
-                  "inputs": {
-                    "query": "webhooks/done",
-                    "params": {
-                      "delivery": "${request.body.delivery}"
-                    }
-                  }
+                  "inputs": { "query": "webhooks/done", "params": { "delivery": "${request.body.delivery}" } }
                 },
                 {
                   "name": "off",
                   "node": "db/write@1",
-                  "inputs": {
-                    "query": "webhooks/give-up",
-                    "params": {
-                      "delivery": "${request.body.delivery}"
-                    }
-                  }
+                  "inputs": { "query": "webhooks/give-up", "params": { "delivery": "${request.body.delivery}" } }
                 }
               ]
             },
@@ -96,12 +76,7 @@
                 {
                   "name": "done",
                   "node": "db/write@1",
-                  "inputs": {
-                    "query": "webhooks/done",
-                    "params": {
-                      "delivery": "${request.body.delivery}"
-                    }
-                  }
+                  "inputs": { "query": "webhooks/done", "params": { "delivery": "${request.body.delivery}" } }
                 }
               ]
             }

@@ -1,58 +1,24 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "webhooks-update",
+  "name": "webhooks/update",
+  "description": "Changes a webhook of a workspace.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "PATCH",
       "path": "/api/workspaces/:slug/webhooks/:item_id",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
         "properties": {
-          "url": {
-            "type": "string",
-            "pattern": "^[hH][tT][tT][pP][sS]?://"
-          },
-          "is_active": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "project": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "issue": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "module": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "cycle": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "issue_comment": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          }
+          "url": { "type": "string", "pattern": "^[hH][tT][tT][pP][sS]?://" },
+          "is_active": { "type": ["boolean", "null"] },
+          "project": { "type": ["boolean", "null"] },
+          "issue": { "type": ["boolean", "null"] },
+          "module": { "type": ["boolean", "null"] },
+          "cycle": { "type": ["boolean", "null"] },
+          "issue_comment": { "type": ["boolean", "null"] }
         }
       }
     }
@@ -61,11 +27,7 @@
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "admin"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "admin" }
     },
     {
       "name": "run",

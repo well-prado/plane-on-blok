@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "pages-list",
+  "name": "pages/list",
+  "description": "Lists the pages of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/pages",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [

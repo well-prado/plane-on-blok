@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "stickies/delete",
+  "description": "Deletes a sticky note of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/stickies/:pk",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "stickies/delete",
+        "params": { "sticky": "${request.params.pk}", "workspace": "${access.workspaceId}", "user": "${auth.subject}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

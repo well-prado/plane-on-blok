@@ -4,79 +4,28 @@
   "input": {
     "type": "object",
     "properties": {
-      "actorId": {
-        "type": "string"
-      },
-      "projectId": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "pageId": {
-        "type": "string"
-      },
-      "upto": {
-        "type": "integer",
-        "minimum": 0,
-        "description": "The number of the last change the document holds."
-      },
-      "document": {
-        "type": "string",
-        "minLength": 1,
-        "description": "The Yjs document, in base64."
-      },
-      "html": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      }
+      "actorId": { "type": "string" },
+      "projectId": { "type": ["string", "null"] },
+      "pageId": { "type": "string" },
+      "upto": { "type": "integer", "minimum": 0, "description": "The number of the last change the document holds." },
+      "document": { "type": "string", "minLength": 1, "description": "The Yjs document, in base64." },
+      "html": { "type": "string" },
+      "name": { "type": "string" }
     },
-    "required": [
-      "actorId",
-      "projectId",
-      "pageId",
-      "upto",
-      "document",
-      "html",
-      "name"
-    ],
+    "required": ["actorId", "projectId", "pageId", "upto", "document", "html", "name"],
     "additionalProperties": false
   },
   "output": {
     "type": "object",
-    "properties": {
-      "saved": {
-        "type": "boolean"
-      }
-    },
-    "required": [
-      "saved"
-    ],
+    "properties": { "saved": { "type": "boolean" } },
+    "required": ["saved"],
     "additionalProperties": false
   },
-  "errors": [
-    "not_found",
-    "page_locked",
-    "invalid_input"
-  ],
-  "effects": [
-    "db.touch"
-  ],
-  "uses": {
-    "modules": [
-      "plane/db@1",
-      "plane/live@1"
-    ]
-  },
+  "errors": ["not_found", "page_locked", "invalid_input"],
+  "effects": ["db.touch"],
+  "uses": { "modules": ["plane/db@1", "plane/live@1"] },
   "reuse": {
-    "checked": [
-      "db/write@1",
-      "stream/append@1",
-      "node search: yjs",
-      "node search: collaboration"
-    ],
+    "checked": ["db/write@1", "stream/append@1", "node search: yjs", "node search: collaboration"],
     "why": "db/write@1 has the effect db, so each save would keep the whole page in a run's journal for days. Repeating or losing it harms nothing: every change is already kept, and any editor can save again."
   }
 }

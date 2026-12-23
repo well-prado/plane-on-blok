@@ -1,20 +1,15 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "asset-download",
+  "name": "assets/download",
+  "description": "Downloads a file by its id alone, for the ones shown beside a name.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/assets/v2/download/:asset_id",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      },
-      "rateLimit": {
-        "limit": 600,
-        "per": "1m",
-        "by": "ip"
-      }
+      "auth": { "mode": "required" },
+      "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
     }
   },
   "steps": [
@@ -35,12 +30,8 @@
     {
       "name": "file",
       "node": "plane/asset-download@1",
-      "connect": {
-        "storage": "storage"
-      },
-      "inputs": {
-        "assetId": "${asset.rows.0.id}"
-      }
+      "connect": { "storage": "storage" },
+      "inputs": { "assetId": "${asset.rows.0.id}" }
     }
   ],
   "result": {

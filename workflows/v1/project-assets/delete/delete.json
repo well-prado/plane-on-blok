@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "project-assets/delete",
+  "description": "Deletes a project's file, such as an image taken out of a description.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/assets/v2/workspaces/:slug/projects/:project_id/:pk",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "assets/delete",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "asset": "${request.params.pk}",
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "role": "${access.role}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "attachment",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/attachment-delete",
+            "params": { "workspace": "${access.workspaceId}", "attachment": "${request.params.pk}" }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

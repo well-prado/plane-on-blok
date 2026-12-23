@@ -26,38 +26,20 @@
         "nameRev": 1
       },
       "expect": {
-        "output": {
-          "accepted": true,
-          "seq": 1
-        },
+        "output": { "accepted": true, "seq": 1 },
         "sql": [
           {
             "sql": "SELECT seq, encode(data, 'hex') AS data FROM page_live_updates",
-            "rows": [
-              {
-                "seq": 1,
-                "data": "0102"
-              }
-            ]
+            "rows": [{ "seq": 1, "data": "0102" }]
           },
-          {
-            "sql": "SELECT html_done, name_done FROM page_live",
-            "rows": [
-              {
-                "html_done": 1,
-                "name_done": 1
-              }
-            ]
-          }
+          { "sql": "SELECT html_done, name_done FROM page_live", "rows": [{ "html_done": 1, "name_done": 1 }] }
         ]
       }
     },
     {
       "name": "a second editor bringing the same text in is told to read the first one's",
       "setup": [
-        {
-          "sql": "DELETE FROM page_live"
-        },
+        { "sql": "DELETE FROM page_live" },
         {
           "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
         }
@@ -71,28 +53,14 @@
         "nameRev": 1
       },
       "expect": {
-        "output": {
-          "accepted": false,
-          "seq": 2
-        },
-        "sql": [
-          {
-            "sql": "SELECT COUNT(*) AS n FROM page_live_updates",
-            "rows": [
-              {
-                "n": 0
-              }
-            ]
-          }
-        ]
+        "output": { "accepted": false, "seq": 2 },
+        "sql": [{ "sql": "SELECT COUNT(*) AS n FROM page_live_updates", "rows": [{ "n": 0 }] }]
       }
     },
     {
       "name": "an ordinary change",
       "setup": [
-        {
-          "sql": "DELETE FROM page_live"
-        },
+        { "sql": "DELETE FROM page_live" },
         {
           "sql": "INSERT INTO page_live (page_id, seq, html_done, name_done) VALUES ('00000000-0000-4000-8000-00000000000d', 2, 1, 1)"
         }
@@ -103,12 +71,7 @@
         "pageId": "00000000-0000-4000-8000-00000000000d",
         "update": "AQI="
       },
-      "expect": {
-        "output": {
-          "accepted": true,
-          "seq": 3
-        }
-      }
+      "expect": { "output": { "accepted": true, "seq": 3 } }
     },
     {
       "name": "not base64",
@@ -118,9 +81,7 @@
         "pageId": "00000000-0000-4000-8000-00000000000d",
         "update": "??"
       },
-      "expect": {
-        "error": "invalid_input"
-      }
+      "expect": { "error": "invalid_input" }
     },
     {
       "name": "a locked page",
@@ -130,9 +91,7 @@
         "pageId": "00000000-0000-4000-8000-00000000000e",
         "update": "AQI="
       },
-      "expect": {
-        "error": "page_locked"
-      }
+      "expect": { "error": "page_locked" }
     },
     {
       "name": "somebody else's private page",
@@ -142,9 +101,7 @@
         "pageId": "00000000-0000-4000-8000-00000000000f",
         "update": "AQI="
       },
-      "expect": {
-        "error": "not_found"
-      }
+      "expect": { "error": "not_found" }
     }
   ]
 }

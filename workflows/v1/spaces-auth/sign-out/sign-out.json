@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces-auth/sign-out",
+  "description": "Signs a visitor of a public page out.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/auth/spaces/sign-out",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "body": { "type": "object", "properties": { "next_path": { "type": ["string", "null"] } } }
+    }
+  },
+  "steps": [
+    {
+      "name": "next",
+      "node": "db/query@1",
+      "inputs": { "query": "auth/next-path", "params": { "next": "${request.body.next_path}" }, "expect": 1 }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 302,
+      "headers": {
+        "location": "/spaces${next.rows.0.path}",
+        "set-cookie": ["session-id=; HttpOnly; Secure; Max-Age=0; Path=/; SameSite=Lax"]
+      },
+      "body": null
+    }
+  }
+}

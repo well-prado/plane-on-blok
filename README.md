@@ -12,29 +12,26 @@ Software, Inc. To run Plane for your team, use the official one.
 
 ## Numbers
 
-Measured on 2026-12-21 on one machine with 4 vCPUs and 16 GB, one system up at a time, each with 500
-work items and then 16 signed-in clients for a minute (BLOK 3.0.0-beta.11).
+Measured on 2026-12-23 on one machine with 4 vCPUs and 16 GB, one system up at a time, each with 500
+work items and then 16 signed-in clients for a minute (BLOK 3.0.0-beta.21). The official API ran with
+its default of one gunicorn worker, and with the 4 and 9 that 4 CPUs call for.
 
-| | Official Plane | Plane on BLOK 3 |
-|---|---|---|
-| Containers | 12 | 2 |
-| Memory at rest | 1278 MiB | 184 MiB |
-| Peak memory under load | 1357 MiB | 336 MiB |
-| Memory at rest, without Postgres | 1208 MiB | 77 MiB |
-| Requests answered per second | 11 | 124 |
-| Latency p50 / p95 / p99 | 1454 / 1934 / 2049 ms | 100 / 271 / 326 ms |
+| | Official, 1 worker | Official, 4 workers | Official, 9 workers | Plane on BLOK 3 |
+|---|---|---|---|---|
+| Containers | 12 | 12 | 12 | 2 |
+| Memory at rest (MiB) | 1453 | 1406 | 1719 | 291 |
+| Requests per second | 14 | 24 | 27 | 128 |
+| Latency p50 (ms) | 1160 | 700 | 581 | 108 |
+| Latency p95 (ms) | 1537 | 1304 | 970 | 276 |
 
-No request failed on either side. Read them with this in mind:
+No request failed on either side. The two do not do exactly the same ([what is different](#what-is-different)),
+and this compares two systems, not two languages. The
+[whole comparison](https://github.com/well-prado/blok/blob/main/docs/benchmarks/plane-ram.md), with the
+code sizes and what it does not say, is in BLOK's repository, and one command repeats it:
 
-- **Both ran before the port was complete.** These numbers are of the port of that day. Since then every
-  request Plane's web, admin and Spaces apps make, and that Plane's API answers, has a workflow here, and
-  pages are edited together without Plane's `live` service. Without `live`, `space` and object storage,
-  the official install still takes 953 MiB at rest.
-- **The speed lines do not compare frameworks.** The official API ran as its self-hosting file ships
-  it, with one gunicorn worker. More workers answer more requests and take more memory.
-
-The [method and the scripts](https://github.com/well-prado/blok/blob/main/docs/benchmarks/plane-ram.md)
-are in BLOK's repository.
+```bash
+git clone https://github.com/well-prado/blok && blok/bench/plane-ram/run.sh
+```
 
 ## Run it
 
@@ -66,14 +63,15 @@ not here:
 
 | Folder | What is in it |
 |---|---|
-| `workflows/v1/` | One JSON file per route: who may call it, its steps and its answer |
+| `workflows/v1/` | One JSON file per behaviour, named `<resource>/<verb>`: who may call it, its steps and its answer |
+| `schemas/` | The bodies that several routes accept |
 | `queries/` | The SQL those steps run |
 | `nodes/v1/` | The few steps that need code: sign-up, sign-in, access rules, attachments |
 | `migrations/` | The database, applied in order when the app starts |
 | `front/` | The commit of Plane the web app is built from, and our patches: Spaces as static files, pages edited together through BLOK |
 
 A route is a few steps between a request and a result. For example,
-[`workflows/v1/tokens/user-create`](workflows/v1/tokens/user-create/user-create.json) makes a personal
+[`workflows/v1/user-api-tokens/create`](workflows/v1/user-api-tokens/create/create.json) makes a personal
 API token. `blokctl check` checks every workflow against the contracts of the steps it calls, and
 types the rows of each query on the migrated database.
 

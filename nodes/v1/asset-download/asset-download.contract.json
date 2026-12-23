@@ -4,66 +4,25 @@
   "input": {
     "type": "object",
     "properties": {
-      "assetId": {
-        "type": "string"
-      },
-      "download": {
-        "type": "boolean",
-        "description": "As a file to keep, even one a browser could show."
-      }
+      "assetId": { "type": "string" },
+      "download": { "type": "boolean", "description": "As a file to keep, even one a browser could show." }
     },
-    "required": [
-      "assetId"
-    ],
+    "required": ["assetId"],
     "additionalProperties": false
   },
   "output": {
     "type": "object",
-    "properties": {
-      "type": {
-        "type": "string"
-      },
-      "disposition": {
-        "type": "string"
-      },
-      "base64": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "type",
-      "disposition",
-      "base64"
-    ],
+    "properties": { "type": { "type": "string" }, "disposition": { "type": "string" }, "base64": { "type": "string" } },
+    "required": ["type", "disposition", "base64"],
     "additionalProperties": false
   },
-  "errors": [
-    "not_found",
-    "upstream_unavailable"
-  ],
-  "retryable": [
-    "upstream_unavailable"
-  ],
-  "effects": [
-    "db.read"
-  ],
-  "uses": {
-    "modules": [
-      "plane/db@1",
-      "plane/attachments@1"
-    ]
-  },
-  "connections": {
-    "storage": {
-      "provider": "s3",
-      "optional": true
-    }
-  },
+  "errors": ["not_found", "upstream_unavailable"],
+  "retryable": ["upstream_unavailable"],
+  "effects": ["db.read"],
+  "uses": { "modules": ["plane/db@1", "plane/attachments@1"] },
+  "connections": { "storage": { "provider": "s3", "optional": true } },
   "reuse": {
-    "checked": [
-      "@blok/storage",
-      "s3/get-object@1"
-    ],
+    "checked": ["@blok/storage", "s3/get-object@1"],
     "why": "A file kept before the bucket is still in Postgres, and Plane answers the file itself, never a type the uploader chose that could run script."
   }
 }

@@ -18,31 +18,14 @@
         "actorId": "00000000-0000-4000-8000-000000000001",
         "workspaceId": "00000000-0000-4000-8000-00000000000a",
         "projectId": "00000000-0000-4000-8000-00000000000c",
-        "body": {
-          "asset": {
-            "filename": "my photo.png",
-            "contentType": "image/png",
-            "base64": "aGk="
-          }
-        }
+        "body": { "asset": { "filename": "my photo.png", "contentType": "image/png", "base64": "aGk=" } }
       },
       "expect": {
-        "output": {
-          "attributes": {
-            "name": "my_photo.png",
-            "type": "image/png",
-            "size": 2
-          }
-        },
+        "output": { "attributes": { "name": "my_photo.png", "type": "image/png", "size": 2 } },
         "sql": [
           {
             "sql": "SELECT convert_from(content, 'UTF8') AS text, issue_id FROM file_assets",
-            "rows": [
-              {
-                "text": "hi",
-                "issue_id": null
-              }
-            ]
+            "rows": [{ "text": "hi", "issue_id": null }]
           }
         ]
       }
@@ -52,21 +35,9 @@
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "workspaceId": null,
-        "body": {
-          "name": "a.txt",
-          "type": "text/plain",
-          "content": "olá"
-        }
+        "body": { "name": "a.txt", "type": "text/plain", "content": "olá" }
       },
-      "expect": {
-        "output": {
-          "attributes": {
-            "name": "a.txt",
-            "type": "text/plain",
-            "size": 4
-          }
-        }
-      }
+      "expect": { "output": { "attributes": { "name": "a.txt", "type": "text/plain", "size": 4 } } }
     },
     {
       "name": "a file on an issue is its attachment",
@@ -75,10 +46,7 @@
         "workspaceId": "00000000-0000-4000-8000-00000000000a",
         "projectId": "00000000-0000-4000-8000-00000000000c",
         "issueId": "00000000-0000-4000-8000-00000000000d",
-        "body": {
-          "name": "a.txt",
-          "content": "a"
-        }
+        "body": { "name": "a.txt", "content": "a" }
       },
       "setup": [
         {
@@ -89,18 +57,11 @@
         }
       ],
       "expect": {
-        "output": {
-          "is_uploaded": true
-        },
+        "output": { "is_uploaded": true },
         "sql": [
           {
             "sql": "SELECT filename, issue_id FROM issue_attachments",
-            "rows": [
-              {
-                "filename": "a.txt",
-                "issue_id": "00000000-0000-4000-8000-00000000000d"
-              }
-            ]
+            "rows": [{ "filename": "a.txt", "issue_id": "00000000-0000-4000-8000-00000000000d" }]
           }
         ]
       }
@@ -119,24 +80,11 @@
         }
       },
       "expect": {
-        "output": {
-          "is_uploaded": false,
-          "attributes": {
-            "name": "cover.jpg",
-            "type": "image/jpeg",
-            "size": 9
-          }
-        },
+        "output": { "is_uploaded": false, "attributes": { "name": "cover.jpg", "type": "image/jpeg", "size": 9 } },
         "sql": [
           {
             "sql": "SELECT is_uploaded, project_id, content FROM file_assets WHERE filename = 'cover.jpg'",
-            "rows": [
-              {
-                "is_uploaded": false,
-                "project_id": "00000000-0000-4000-8000-00000000000c",
-                "content": null
-              }
-            ]
+            "rows": [{ "is_uploaded": false, "project_id": "00000000-0000-4000-8000-00000000000c", "content": null }]
           }
         ]
       }
@@ -146,53 +94,23 @@
       "input": {
         "actorId": "00000000-0000-4000-8000-000000000001",
         "workspaceId": "00000000-0000-4000-8000-00000000000a",
-        "body": {
-          "name": "a.jpg",
-          "size": 5242881
-        }
+        "body": { "name": "a.jpg", "size": 5242881 }
       },
       "expect": {
         "error": "invalid_input",
-        "sql": [
-          {
-            "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'a.jpg'",
-            "rows": [
-              {
-                "n": 0
-              }
-            ]
-          }
-        ]
+        "sql": [{ "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'a.jpg'", "rows": [{ "n": 0 }] }]
       }
     },
     {
       "name": "a bucket that does not answer leaves no row",
-      "input": {
-        "actorId": "00000000-0000-4000-8000-000000000001",
-        "body": {
-          "name": "late.txt",
-          "content": "a"
-        }
-      },
+      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "body": { "name": "late.txt", "content": "a" } },
       "connections": {
-        "storage": {
-          "endpoint": "http://127.0.0.1:9",
-          "bucket": "b",
-          "accessKeyId": "k",
-          "secretAccessKey": "s"
-        }
+        "storage": { "endpoint": "http://127.0.0.1:9", "bucket": "b", "accessKeyId": "k", "secretAccessKey": "s" }
       },
       "expect": {
         "error": "upstream_unavailable",
         "sql": [
-          {
-            "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'late.txt'",
-            "rows": [
-              {
-                "n": 0
-              }
-            ]
-          }
+          { "sql": "SELECT COUNT(*)::int AS n FROM file_assets WHERE filename = 'late.txt'", "rows": [{ "n": 0 }] }
         ]
       }
     }

@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users/update-me",
+  "description": "Changes the caller's name, avatar and time zone.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "first_name": { "type": ["string", "null"] },
+          "last_name": { "type": ["string", "null"] },
+          "display_name": { "type": ["string", "null"] },
+          "user_timezone": { "type": ["string", "null"] },
+          "avatar_url": { "type": ["string", "null"] },
+          "cover_image_url": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/update",
+        "params": { "user": "${auth.subject}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.user}"
+}

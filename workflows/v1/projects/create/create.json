@@ -1,73 +1,29 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "proj-create",
+  "name": "projects/create",
+  "description": "Creates a project with its default states.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
-      "body": {
-        "type": "object",
-        "required": [
-          "identifier"
-        ],
-        "properties": {
-          "identifier": {
-            "type": "string",
-            "pattern": "^\\s*[A-Za-z0-9]{1,12}\\s*$"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "network": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "project_lead": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      }
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/project-new.json" }
     }
   },
   "steps": [
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "member"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
     },
     {
       "name": "taken",
       "node": "db/query@1",
       "inputs": {
         "query": "projects/identifier",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "identifier": "${request.body.identifier}",
-          "project": null
-        },
+        "params": { "workspace": "${access.workspaceId}", "identifier": "${request.body.identifier}", "project": null },
         "expect": 1
       }
     },
@@ -84,11 +40,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "projects/create",
-            "params": {
-              "workspace": "${access.workspaceId}",
-              "user": "${auth.subject}",
-              "body": "${request.body}"
-            },
+            "params": { "workspace": "${access.workspaceId}", "user": "${auth.subject}", "body": "${request.body}" },
             "expect": 1
           }
         },
@@ -121,23 +73,14 @@
         {
           "name": "states",
           "node": "db/write@1",
-          "inputs": {
-            "query": "projects/states-default",
-            "params": {
-              "project": "${made.rows.0.id}"
-            },
-            "expect": 6
-          }
+          "inputs": { "query": "projects/states-default", "params": { "project": "${made.rows.0.id}" }, "expect": 6 }
         },
         {
           "name": "run",
           "node": "db/query@1",
           "inputs": {
             "query": "projects/get",
-            "params": {
-              "user": "${auth.subject}",
-              "project": "${made.rows.0.id}"
-            },
+            "params": { "user": "${auth.subject}", "project": "${made.rows.0.id}" },
             "expect": 1
           }
         }

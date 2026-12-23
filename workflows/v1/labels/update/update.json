@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "labels/update",
+  "description": "Changes a label of a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/issue-labels/:item_id",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/label.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/label-update",
+        "params": { "project": "${access.projectId}", "label": "${request.params.item_id}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.label}"
+}

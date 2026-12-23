@@ -1,0 +1,3 @@
+{
+  "description": "A multipart form with the file, JSON with its text in `content`, or its `name`, `type` and `size` before its bytes are sent."
+}

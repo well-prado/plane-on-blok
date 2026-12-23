@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "project-members/leave",
+  "description": "The caller leaves a project.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/members/leave",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "check",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "projects/leave-check",
+        "params": { "user": "${auth.subject}", "project": "${access.projectId}" }
+      }
+    },
+    { "fail": "invalid_state", "if": "${check.rows.0.refused} != null", "message": "${check.rows.0.refused}" },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "projects/leave",
+        "params": { "user": "${auth.subject}", "project": "${access.projectId}" }
+      }
+    }
+  ],
+  "result": { "left": true, "project_id": "${access.projectId}" }
+}

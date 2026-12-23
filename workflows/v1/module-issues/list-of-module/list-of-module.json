@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "module-issues/list-of-module",
+  "description": "Lists the work items of a module (Plane's older route).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/module-issues",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/page",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "query": "${request.query}",
+          "archived": false,
+          "cycle": null,
+          "module": "${request.params.item_id}",
+          "ids": null,
+          "about": null
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

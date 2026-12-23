@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/undelete",
+  "description": "Restores a deleted file of a workspace, for a client that sends PATCH.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/assets/v2/workspaces/:slug/:asset_id/restore",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/restore",
+        "params": {
+          "user": "${auth.subject}",
+          "workspace": "${request.params.slug}",
+          "asset": "${request.params.asset_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": { "restored": true, "id": "${request.params.asset_id}" }
+}

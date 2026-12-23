@@ -8,96 +8,46 @@
   "cases": [
     {
       "name": "an image is shown inline",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000001"
-      },
-      "expect": {
-        "output": {
-          "type": "image/png",
-          "disposition": "inline; filename=\"a_b.png\"",
-          "base64": "aGk="
-        }
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000001" },
+      "expect": { "output": { "type": "image/png", "disposition": "inline; filename=\"a_b.png\"", "base64": "aGk=" } }
     },
     {
       "name": "or kept, when asked",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000001",
-        "download": true
-      },
-      "expect": {
-        "output": {
-          "type": "image/png",
-          "disposition": "attachment; filename=\"a_b.png\""
-        }
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000001", "download": true },
+      "expect": { "output": { "type": "image/png", "disposition": "attachment; filename=\"a_b.png\"" } }
     },
     {
       "name": "one that can run script is downloaded",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000002"
-      },
-      "expect": {
-        "output": {
-          "type": "application/octet-stream",
-          "disposition": "attachment; filename=\"x.svg\""
-        }
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000002" },
+      "expect": { "output": { "type": "application/octet-stream", "disposition": "attachment; filename=\"x.svg\"" } }
     },
     {
       "name": "an empty file",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000005"
-      },
-      "expect": {
-        "output": {
-          "base64": ""
-        }
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000005" },
+      "expect": { "output": { "base64": "" } }
     },
     {
       "name": "in a bucket the app has no connection to",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000003"
-      },
-      "expect": {
-        "error": "upstream_unavailable"
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000003" },
+      "expect": { "error": "upstream_unavailable" }
     },
     {
       "name": "in a bucket that does not answer",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000003"
-      },
+      "input": { "assetId": "00000000-0000-4000-8000-000000000003" },
       "connections": {
-        "storage": {
-          "endpoint": "http://127.0.0.1:9",
-          "bucket": "b",
-          "accessKeyId": "k",
-          "secretAccessKey": "s"
-        }
+        "storage": { "endpoint": "http://127.0.0.1:9", "bucket": "b", "accessKeyId": "k", "secretAccessKey": "s" }
       },
-      "expect": {
-        "error": "upstream_unavailable"
-      }
+      "expect": { "error": "upstream_unavailable" }
     },
     {
       "name": "a row whose bytes are gone",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000004"
-      },
-      "expect": {
-        "error": "not_found"
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000004" },
+      "expect": { "error": "not_found" }
     },
     {
       "name": "no such file",
-      "input": {
-        "assetId": "00000000-0000-4000-8000-000000000009"
-      },
-      "expect": {
-        "error": "not_found"
-      }
+      "input": { "assetId": "00000000-0000-4000-8000-000000000009" },
+      "expect": { "error": "not_found" }
     }
   ]
 }

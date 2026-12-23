@@ -1,51 +1,22 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "ws-create",
+  "name": "workspaces/create",
+  "description": "Creates a workspace.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
-      "body": {
-        "type": "object",
-        "required": [
-          "slug"
-        ],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "pattern": "^\\s*[A-Za-z0-9][A-Za-z0-9-]{1,48}\\s*$"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "organization_size": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      }
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/workspace-new.json" }
     }
   },
   "steps": [
     {
       "name": "taken",
       "node": "db/query@1",
-      "inputs": {
-        "query": "workspaces/slug-taken",
-        "params": {
-          "slug": "${request.body.slug}"
-        }
-      }
+      "inputs": { "query": "workspaces/slug-taken", "params": { "slug": "${request.body.slug}" } }
     },
     {
       "fail": "slug_taken",
@@ -60,10 +31,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "workspaces/create",
-            "params": {
-              "user": "${auth.subject}",
-              "body": "${request.body}"
-            },
+            "params": { "user": "${auth.subject}", "body": "${request.body}" },
             "expect": 1
           }
         },
@@ -72,10 +40,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "workspaces/member-first",
-            "params": {
-              "workspace": "${new.rows.0.id}",
-              "user": "${auth.subject}"
-            },
+            "params": { "workspace": "${new.rows.0.id}", "user": "${auth.subject}" },
             "expect": 1
           }
         },
@@ -84,10 +49,7 @@
           "node": "db/write@1",
           "inputs": {
             "query": "users/last-workspace",
-            "params": {
-              "workspace": "${new.rows.0.id}",
-              "user": "${auth.subject}"
-            }
+            "params": { "workspace": "${new.rows.0.id}", "user": "${auth.subject}" }
           }
         },
         {
@@ -95,10 +57,7 @@
           "node": "db/query@1",
           "inputs": {
             "query": "workspaces/get",
-            "params": {
-              "workspace": "${new.rows.0.id}",
-              "role": 20
-            },
+            "params": { "workspace": "${new.rows.0.id}", "role": 20 },
             "expect": 1
           }
         }

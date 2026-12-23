@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "page-description/get",
+  "description": "Shows the text of a page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/description",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/live-document",
+        "params": { "project": "${access.projectId}", "page": "${request.params.item_id}", "user": "${auth.subject}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "$http": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/octet-stream",
+        "content-disposition": "attachment; filename=\"page_description.bin\"",
+        "x-content-type-options": "nosniff"
+      },
+      "body": null,
+      "rawBase64": "${run.rows.0.document}"
+    }
+  }
+}
