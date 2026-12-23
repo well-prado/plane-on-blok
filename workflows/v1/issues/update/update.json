@@ -7,6 +7,7 @@
     "http": {
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id",
+      "aliases": [{ "path": "/api/v1/workspaces/:slug/projects/:project_id/issues/:issue_id" }],
       "status": 200,
       "auth": { "mode": "required" },
       "body": { "$ref": "../../../../schemas/work-item.json" }

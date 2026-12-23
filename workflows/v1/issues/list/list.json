@@ -7,6 +7,11 @@
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/issues",
+      "aliases": [
+        { "path": "/api/workspaces/:slug/projects/:project_id/issues-detail" },
+        { "path": "/api/v1/workspaces/:slug/projects/:project_id/issues" },
+        { "path": "/api/workspaces/:slug/projects/:project_id/v2/issues" }
+      ],
       "status": 200,
       "auth": { "mode": "required" }
     }

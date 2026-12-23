@@ -7,6 +7,7 @@
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/intake-issues",
+      "aliases": [{ "path": "/api/workspaces/:slug/projects/:project_id/inbox-issues" }],
       "status": 200,
       "auth": { "mode": "required" },
       "body": { "$ref": "../../../../schemas/intake-item.json" }
