@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "project-invitations/list-mine",
+  "description": "Answers no invitations: this Plane adds people to a project without one.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/users/me/workspaces/:slug/projects/invitations",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    }
+  ],
+  "result": []
+}

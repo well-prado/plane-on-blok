@@ -1,35 +1,23 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "ws-get",
+  "name": "workspaces/get",
+  "description": "Shows a workspace.",
   "version": "1.0.0",
   "trigger": {
-    "http": {
-      "method": "GET",
-      "path": "/api/workspaces/:slug",
-      "status": 200,
-      "auth": {
-        "mode": "required"
-      }
-    }
+    "http": { "method": "GET", "path": "/api/workspaces/:slug", "status": 200, "auth": { "mode": "required" } }
   },
   "steps": [
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
     },
     {
       "name": "run",
       "node": "db/query@1",
       "inputs": {
         "query": "workspaces/get",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "role": "${access.role}"
-        },
+        "params": { "workspace": "${access.workspaceId}", "role": "${access.role}" },
         "expect": 1
       }
     }

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "user-profile/update",
+  "description": "Changes the profile of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/profile",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "theme": { "type": ["object", "null"] },
+          "is_onboarded": { "type": ["boolean", "null"] },
+          "is_tour_completed": { "type": ["boolean", "null"] },
+          "is_app_rail_docked": { "type": ["boolean", "null"] },
+          "onboarding_step": { "type": ["object", "null"] },
+          "last_workspace_id": { "type": ["string", "null"] },
+          "role": { "type": ["string", "null"] },
+          "use_case": { "type": ["string", "null"] },
+          "language": { "type": ["string", "null"] },
+          "background_color": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "ensure",
+      "node": "db/write@1",
+      "inputs": { "query": "users/profile-ensure", "params": { "user": "${auth.subject}" } }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/profile-update",
+        "params": { "user": "${auth.subject}", "body": "${request.body}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.profile}"
+}

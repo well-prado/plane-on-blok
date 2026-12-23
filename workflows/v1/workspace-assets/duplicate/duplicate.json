@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/duplicate",
+  "description": "Copies a file of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/workspaces/:slug/duplicate-assets/:asset_id",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": { "type": "object", "properties": { "project_id": { "type": ["string", "null"] } } }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "assets/duplicate",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}",
+          "asset": "${request.params.asset_id}",
+          "project": "${request.body.project_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": {
+    "id": "${run.rows.0.id}",
+    "asset_id": "${run.rows.0.id}",
+    "asset_url": "/api/assets/v2/workspaces/${request.params.slug}/download/${run.rows.0.id}/"
+  }
+}

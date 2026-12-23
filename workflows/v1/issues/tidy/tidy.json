@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "issues/tidy",
+  "description": "Every night: closes and archives the work items nobody touched for as many months as their project says.",
+  "version": "1.0.0",
+  "trigger": { "cron": { "schedule": "0 3 * * *" } },
+  "steps": [
+    { "name": "archived", "node": "db/write@1", "inputs": { "query": "projects/archive-old", "params": {} } },
+    { "name": "closed", "node": "db/write@1", "inputs": { "query": "projects/close-old", "params": {} } }
+  ],
+  "result": { "archived": "${archived.rowsAffected}", "closed": "${closed.rowsAffected}" }
+}

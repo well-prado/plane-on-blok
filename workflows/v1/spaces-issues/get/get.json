@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces-issues/get",
+  "description": "One issue a published project shows, with its description.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/public/anchor/:anchor/issues/:issue_id",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "public/issue",
+        "params": { "anchor": "${request.params.anchor}", "issue": "${request.params.issue_id}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.issue}"
+}

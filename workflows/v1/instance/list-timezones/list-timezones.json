@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "instance/list-timezones",
+  "description": "Lists the time zones a person or a project can pick.",
+  "version": "1.0.0",
+  "trigger": { "http": { "method": "GET", "path": "/api/timezones", "status": 200, "auth": { "mode": "public" } } },
+  "steps": [{ "name": "run", "node": "db/query@1", "inputs": { "query": "instance/timezones", "params": {} } }],
+  "result": { "timezones": "${run.rows}" }
+}

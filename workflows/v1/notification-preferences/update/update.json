@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "notification-preferences/update",
+  "description": "Changes what the caller wants to be notified about.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/notification-preferences",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": { "type": "object" }
+    }
+  },
+  "steps": [
+    {
+      "name": "ensure",
+      "node": "db/write@1",
+      "inputs": { "query": "users/profile-ensure", "params": { "user": "${auth.subject}" } }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/notification-settings-update",
+        "params": { "body": "${request.body}", "user": "${auth.subject}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.settings}"
+}

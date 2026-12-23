@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "ai-assistant/ask-in-project",
+  "description": "Refuses, with the reason, a question to the AI assistant from a project: this Plane has none.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/ai-assistant",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    { "fail": "not_available", "message": "No AI provider is connected to this Plane." }
+  ],
+  "result": null
+}

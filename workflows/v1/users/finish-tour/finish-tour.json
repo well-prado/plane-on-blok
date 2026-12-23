@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users/finish-tour",
+  "description": "Notes that the caller saw the tour.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/tour-completed",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": { "query": "users/tour-completed", "params": { "user": "${auth.subject}" } }
+    }
+  ],
+  "result": { "message": "Tour completed" }
+}

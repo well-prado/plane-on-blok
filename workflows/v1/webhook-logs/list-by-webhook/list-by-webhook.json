@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-logs/list-by-webhook",
+  "description": "Lists the deliveries of a webhook (Plane's older route).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/webhook-logs/:webhook_id",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "admin" }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "webhooks/logs",
+        "params": { "workspace": "${access.workspaceId}", "webhook": "${request.params.webhook_id}" }
+      }
+    }
+  ],
+  "result": "${run.rows.0.logs}"
+}

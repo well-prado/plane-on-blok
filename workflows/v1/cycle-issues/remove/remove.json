@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "cycle-issues/remove",
+  "description": "Takes a work item out of a cycle.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/workspaces/:slug/projects/:project_id/cycles/:item_id/cycle-issues/:issue_id",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "log",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/log-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "user": "${auth.subject}",
+              "cycle": "${request.params.item_id}",
+              "issue": "${request.params.issue_id}"
+            }
+          }
+        },
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "cycles/issue-remove",
+            "params": {
+              "project": "${access.projectId}",
+              "cycle": "${request.params.item_id}",
+              "issue": "${request.params.issue_id}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

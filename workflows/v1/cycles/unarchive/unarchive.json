@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "cyc-unarchive",
+  "name": "cycles/unarchive",
+  "description": "Takes a cycle of a project out of the archive.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "DELETE",
       "path": "/api/workspaces/:slug/projects/:project_id/cycles/:item_id/archive",
       "status": 204,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
@@ -28,11 +27,7 @@
       "node": "db/write@1",
       "inputs": {
         "query": "cycles/archive",
-        "params": {
-          "project": "${access.projectId}",
-          "cycle": "${request.params.item_id}",
-          "archived": false
-        },
+        "params": { "project": "${access.projectId}", "cycle": "${request.params.item_id}", "archived": false },
         "expect": 1
       }
     }

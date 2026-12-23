@@ -1,0 +1,11 @@
+{
+  "description": "A state of a project's work items.",
+  "type": "object",
+  "properties": {
+    "name": { "type": ["string", "null"] },
+    "color": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "group": { "enum": ["backlog", "unstarted", "started", "completed", "cancelled", "triage", "", null] },
+    "sequence": { "type": ["number", "null"] }
+  }
+}

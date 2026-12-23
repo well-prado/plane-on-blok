@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "iss-archive",
+  "name": "issues/archive",
+  "description": "Archives a work item of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/archive",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
@@ -29,19 +28,11 @@
       "node": "db/query@1",
       "inputs": {
         "query": "issues/open-among",
-        "params": {
-          "project": "${access.projectId}",
-          "issue": "${request.params.issue_id}",
-          "body": {}
-        },
+        "params": { "project": "${access.projectId}", "issue": "${request.params.issue_id}", "body": {} },
         "expect": 1
       }
     },
-    {
-      "fail": "not_found",
-      "if": "${which.rows.0.found} == 0",
-      "message": "The required object does not exist."
-    },
+    { "fail": "not_found", "if": "${which.rows.0.found} == 0", "message": "The required object does not exist." },
     {
       "fail": "invalid_state",
       "if": "${which.rows.0.open} > 0",

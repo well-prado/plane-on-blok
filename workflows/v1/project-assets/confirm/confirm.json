@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "project-assets/confirm",
+  "description": "Confirms that a file of a project arrived, such as an image of a description.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/assets/v2/workspaces/:slug/projects/:project_id/:pk",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "asset",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "assets/arrived",
+        "params": {
+          "asset": "${request.params.pk}",
+          "workspace": "${access.workspaceId}",
+          "project": "${access.projectId}",
+          "role": "${access.role}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

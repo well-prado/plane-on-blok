@@ -1,15 +1,14 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "mod-list",
+  "name": "modules/list",
+  "description": "Lists the modules of a project.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "GET",
       "path": "/api/workspaces/:slug/projects/:project_id/modules",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
@@ -27,10 +26,7 @@
       "node": "db/query@1",
       "inputs": {
         "query": "modules/list",
-        "params": {
-          "project": "${access.projectId}",
-          "user": "${auth.subject}"
-        },
+        "params": { "project": "${access.projectId}", "user": "${auth.subject}" },
         "expect": 1
       }
     }

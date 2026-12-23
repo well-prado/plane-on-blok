@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces/get-settings",
+  "description": "What a published project shows and lets visitors do.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/public/anchor/:anchor/settings",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": { "query": "public/board", "params": { "anchor": "${request.params.anchor}" }, "expect": 1 }
+    }
+  ],
+  "result": "${run.rows.0.board}"
+}

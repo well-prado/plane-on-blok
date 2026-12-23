@@ -1,28 +1,18 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "projects-join-many",
+  "name": "projects/join-many",
+  "description": "The caller joins public projects of a workspace.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/users/me/workspaces/:slug/projects/invitations",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
-        "required": [
-          "project_ids"
-        ],
-        "properties": {
-          "project_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
+        "required": ["project_ids"],
+        "properties": { "project_ids": { "type": "array", "items": { "type": "string" } } }
       }
     }
   },
@@ -30,11 +20,7 @@
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "member"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
     },
     {
       "name": "check",
@@ -68,7 +54,5 @@
       }
     }
   ],
-  "result": {
-    "message": "Projects joined successfully"
-  }
+  "result": { "message": "Projects joined successfully" }
 }

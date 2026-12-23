@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "spaces-comments/remove-reaction",
+  "description": "Takes the caller's reaction to a comment back.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/public/anchor/:anchor/comments/:comment_id/reactions/:reaction_code",
+      "status": 204,
+      "auth": { "mode": "required" },
+      "rateLimit": { "limit": 60, "per": "1m" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "public/comment-reaction-remove",
+        "params": {
+          "anchor": "${request.params.anchor}",
+          "comment": "${request.params.comment_id}",
+          "reaction": "${request.params.reaction_code}",
+          "actor": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ]
+}

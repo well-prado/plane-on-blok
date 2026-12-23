@@ -3,53 +3,21 @@
   "description": "Who may join and announce on the realtime channel of a page (plane-page:<id>): those who can open the page, and of them those above a guest.",
   "input": {
     "type": "object",
-    "properties": {
-      "channel": {
-        "type": "string"
-      },
-      "caller": {
-        "type": [
-          "object",
-          "null"
-        ]
-      }
-    },
-    "required": [
-      "channel",
-      "caller"
-    ],
+    "properties": { "channel": { "type": "string" }, "caller": { "type": ["object", "null"] } },
+    "required": ["channel", "caller"],
     "additionalProperties": false
   },
   "output": {
     "type": "object",
-    "properties": {
-      "read": {
-        "type": "boolean"
-      },
-      "write": {
-        "type": "boolean"
-      }
-    },
-    "required": [
-      "read",
-      "write"
-    ],
+    "properties": { "read": { "type": "boolean" }, "write": { "type": "boolean" } },
+    "required": ["read", "write"],
     "additionalProperties": false
   },
   "errors": [],
-  "effects": [
-    "db.read"
-  ],
-  "uses": {
-    "modules": [
-      "plane/db@1"
-    ]
-  },
+  "effects": ["db.read"],
+  "uses": { "modules": ["plane/db@1"] },
   "reuse": {
-    "checked": [
-      "db/query@1",
-      "plane/access@1"
-    ],
+    "checked": ["db/query@1", "plane/access@1"],
     "why": "A channel rule gets the channel's name and answers read and write; plane/access@1 needs the workspace and project, which the name does not carry, and answers a role."
   }
 }

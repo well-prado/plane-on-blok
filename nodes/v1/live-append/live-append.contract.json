@@ -4,83 +4,30 @@
   "input": {
     "type": "object",
     "properties": {
-      "actorId": {
-        "type": "string"
-      },
-      "projectId": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "pageId": {
-        "type": "string"
-      },
-      "update": {
-        "type": "string",
-        "minLength": 1,
-        "description": "A Yjs update, in base64."
-      },
+      "actorId": { "type": "string" },
+      "projectId": { "type": ["string", "null"] },
+      "pageId": { "type": "string" },
+      "update": { "type": "string", "minLength": 1, "description": "A Yjs update, in base64." },
       "htmlRev": {
-        "type": [
-          "integer",
-          "null"
-        ],
+        "type": ["integer", "null"],
         "description": "The outside version of the text this change brings into the document."
       },
-      "nameRev": {
-        "type": [
-          "integer",
-          "null"
-        ],
-        "description": "The same for the title."
-      }
+      "nameRev": { "type": ["integer", "null"], "description": "The same for the title." }
     },
-    "required": [
-      "actorId",
-      "projectId",
-      "pageId",
-      "update"
-    ],
+    "required": ["actorId", "projectId", "pageId", "update"],
     "additionalProperties": false
   },
   "output": {
     "type": "object",
-    "properties": {
-      "accepted": {
-        "type": "boolean"
-      },
-      "seq": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "accepted",
-      "seq"
-    ],
+    "properties": { "accepted": { "type": "boolean" }, "seq": { "type": "integer" } },
+    "required": ["accepted", "seq"],
     "additionalProperties": false
   },
-  "errors": [
-    "not_found",
-    "page_locked",
-    "invalid_input"
-  ],
-  "effects": [
-    "db.touch"
-  ],
-  "uses": {
-    "modules": [
-      "plane/db@1",
-      "plane/live@1"
-    ]
-  },
+  "errors": ["not_found", "page_locked", "invalid_input"],
+  "effects": ["db.touch"],
+  "uses": { "modules": ["plane/db@1", "plane/live@1"] },
   "reuse": {
-    "checked": [
-      "db/write@1",
-      "stream/append@1",
-      "node search: yjs",
-      "node search: collaboration"
-    ],
+    "checked": ["db/write@1", "stream/append@1", "node search: yjs", "node search: collaboration"],
     "why": "db/write@1 has the effect db, so every few keystrokes would keep a journaled run with the text in it for days. Repeating or losing this write harms nothing: Yjs applies a change once, and an editor sends it again until it gets a number."
   }
 }

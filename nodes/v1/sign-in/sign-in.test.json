@@ -1,10 +1,6 @@
 {
   "node": "plane/sign-in@1",
-  "connections": {
-    "jwt": {
-      "secret": "test-only"
-    }
-  },
+  "connections": { "jwt": { "secret": "test-only" } },
   "setup": [
     {
       "sql": "INSERT INTO users (id, email, username, password_hash, display_name) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'scrypt$00112233445566778899aabbccddeeff$76f573ebd5bbe9f793922a418009b97b6b34f5aa7c9823a9cded4e682e2d111f', 'Ada')"
@@ -13,31 +9,13 @@
   "cases": [
     {
       "name": "an API client gets the user",
-      "input": {
-        "email": " Ada@Acme.dev ",
-        "password": "a long password",
-        "accept": "application/json"
-      },
+      "input": { "email": " Ada@Acme.dev ", "password": "a long password", "accept": "application/json" },
       "expect": {
         "output": {
           "status": 200,
-          "data": {
-            "user": {
-              "id": "00000000-0000-4000-8000-000000000001",
-              "email": "ada@acme.dev"
-            }
-          }
+          "data": { "user": { "id": "00000000-0000-4000-8000-000000000001", "email": "ada@acme.dev" } }
         },
-        "sql": [
-          {
-            "sql": "SELECT last_login_time IS NOT NULL AS seen FROM users",
-            "rows": [
-              {
-                "seen": true
-              }
-            ]
-          }
-        ]
+        "sql": [{ "sql": "SELECT last_login_time IS NOT NULL AS seen FROM users", "rows": [{ "seen": true }] }]
       }
     },
     {
@@ -49,15 +27,7 @@
         "nextPath": "/acme/",
         "base": "/spaces"
       },
-      "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/spaces/acme/"
-          },
-          "data": null
-        }
-      }
+      "expect": { "output": { "status": 302, "headers": { "location": "/spaces/acme/" }, "data": null } }
     },
     {
       "name": "never to another site",
@@ -67,14 +37,7 @@
         "accept": "text/html",
         "nextPath": "//evil.example"
       },
-      "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/"
-          }
-        }
-      }
+      "expect": { "output": { "status": 302, "headers": { "location": "/" } } }
     },
     {
       "name": "never to another site, by a backslash",
@@ -84,14 +47,7 @@
         "accept": "text/html",
         "nextPath": "/\\evil.example"
       },
-      "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/"
-          }
-        }
-      }
+      "expect": { "output": { "status": 302, "headers": { "location": "/" } } }
     },
     {
       "name": "never to another site, by a tab the browser drops",
@@ -101,14 +57,7 @@
         "accept": "text/html",
         "nextPath": "/\t/evil.example"
       },
-      "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/"
-          }
-        }
-      }
+      "expect": { "output": { "status": 302, "headers": { "location": "/" } } }
     },
     {
       "name": "never to an address",
@@ -118,52 +67,24 @@
         "accept": "text/html",
         "nextPath": "https://evil.example"
       },
-      "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/"
-          }
-        }
-      }
+      "expect": { "output": { "status": 302, "headers": { "location": "/" } } }
     },
     {
       "name": "a wrong password",
-      "input": {
-        "email": " Ada@Acme.dev ",
-        "password": "wrong",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "invalid_credentials"
-      }
+      "input": { "email": " Ada@Acme.dev ", "password": "wrong", "accept": "application/json" },
+      "expect": { "error": "invalid_credentials" }
     },
     {
       "name": "a wrong password in a browser's form",
-      "input": {
-        "email": " Ada@Acme.dev ",
-        "password": "wrong",
-        "accept": "text/html"
-      },
+      "input": { "email": " Ada@Acme.dev ", "password": "wrong", "accept": "text/html" },
       "expect": {
-        "output": {
-          "status": 302,
-          "headers": {
-            "location": "/?error_code=5065&email=ada%40acme.dev&next_path=%2F"
-          }
-        }
+        "output": { "status": 302, "headers": { "location": "/?error_code=5065&email=ada%40acme.dev&next_path=%2F" } }
       }
     },
     {
       "name": "nobody by that email",
-      "input": {
-        "email": "bob@acme.dev",
-        "password": "a long password",
-        "accept": "application/json"
-      },
-      "expect": {
-        "error": "invalid_credentials"
-      }
+      "input": { "email": "bob@acme.dev", "password": "a long password", "accept": "application/json" },
+      "expect": { "error": "invalid_credentials" }
     }
   ]
 }

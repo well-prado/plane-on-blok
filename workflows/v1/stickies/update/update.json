@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "stickies/update",
+  "description": "Changes a sticky note of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/stickies/:pk",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": { "type": "object" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "stickies/update",
+        "params": {
+          "sticky": "${request.params.pk}",
+          "body": "${request.body}",
+          "workspace": "${access.workspaceId}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.sticky}"
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "user-assets/upload",
+  "description": "Announces or sends the caller's avatar or cover.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/user-assets",
+      "status": 201,
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/file.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "plane/asset-upload@1",
+      "retries": 0,
+      "connect": { "storage": "storage" },
+      "inputs": { "actorId": "${auth.subject}", "body": "${request.body}" }
+    }
+  ],
+  "result": "${run}"
+}

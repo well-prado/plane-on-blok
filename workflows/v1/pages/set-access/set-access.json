@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "pages/set-access",
+  "description": "Makes a page public to the project or private to its owner.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/access",
+      "status": 204,
+      "auth": { "mode": "required" },
+      "body": { "type": "object", "properties": { "access": { "enum": [0, 1, null] } } }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "guard",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/guard",
+        "params": {
+          "project": "${access.projectId}",
+          "user": "${auth.subject}",
+          "role": "${access.role}",
+          "page": "${request.params.item_id}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_input",
+      "if": "${guard.rows.0.is_owner} == false",
+      "message": "Access cannot be updated since this page is owned by someone else"
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "pages/share",
+        "params": { "project": "${access.projectId}", "body": "${request.body}", "page": "${request.params.item_id}" },
+        "expect": 1
+      }
+    }
+  ],
+  "result": null
+}

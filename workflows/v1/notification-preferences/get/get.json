@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "notification-preferences/get",
+  "description": "Shows what the caller wants to be notified about.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/users/me/notification-preferences",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": { "query": "users/notification-settings", "params": { "user": "${auth.subject}" }, "expect": 1 }
+    }
+  ],
+  "result": "${run.rows.0.settings}"
+}

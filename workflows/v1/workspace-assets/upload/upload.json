@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/upload",
+  "description": "Announces or sends a file of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/assets/v2/workspaces/:slug",
+      "status": 201,
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/file.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
+    },
+    {
+      "name": "run",
+      "node": "plane/asset-upload@1",
+      "retries": 0,
+      "connect": { "storage": "storage" },
+      "inputs": { "actorId": "${auth.subject}", "workspaceId": "${access.workspaceId}", "body": "${request.body}" }
+    }
+  ],
+  "result": "${run}"
+}

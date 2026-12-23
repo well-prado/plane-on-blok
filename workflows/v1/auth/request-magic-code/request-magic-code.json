@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "auth/request-magic-code",
+  "description": "Refuses, with the reason, to send a sign-in code: this Plane sends no email.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/auth/magic-generate",
+      "status": 200,
+      "auth": { "mode": "public" },
+      "rateLimit": { "limit": 20, "per": "1m", "by": "ip" }
+    }
+  },
+  "steps": [
+    {
+      "fail": "not_available",
+      "message": "This Plane sends no email, so it cannot send a link or a code; ask an administrator."
+    }
+  ],
+  "result": { "sent": false }
+}

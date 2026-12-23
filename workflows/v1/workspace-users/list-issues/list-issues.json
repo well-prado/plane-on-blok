@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-users/list-issues",
+  "description": "Lists the work items a member created, follows or is assigned.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/user-issues/:user_id",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/page",
+        "params": {
+          "workspace": "${access.workspaceId}",
+          "project": null,
+          "user": "${auth.subject}",
+          "query": "${request.query}",
+          "archived": false,
+          "cycle": null,
+          "module": null,
+          "ids": null,
+          "about": "${request.params.user_id}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

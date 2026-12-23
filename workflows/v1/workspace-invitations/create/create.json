@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-invitations/create",
+  "description": "Creates an invitation to a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/invitations",
+      "status": 201,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "email": { "type": ["string", "null"] },
+          "role": { "enum": [5, 15, 20, null] },
+          "emails": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": { "email": { "type": ["string", "null"] }, "role": { "enum": [5, 15, 20, null] } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "admin" }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "invites/create",
+        "params": { "workspace": "${access.workspaceId}", "user": "${auth.subject}", "body": "${request.body}" }
+      }
+    }
+  ],
+  "result": { "message": "Invitations created", "invitations": "${run.rows}" }
+}

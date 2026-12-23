@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-assets/delete",
+  "description": "Deletes a file of a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/assets/v2/workspaces/:slug/:asset_id",
+      "status": 204,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
+    },
+    {
+      "transaction": "remove",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "assets/delete",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "asset": "${request.params.asset_id}",
+              "project": null,
+              "user": "${auth.subject}",
+              "role": "${access.role}"
+            },
+            "expect": 1
+          }
+        },
+        {
+          "name": "attachment",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "issues/attachment-delete",
+            "params": { "workspace": "${access.workspaceId}", "attachment": "${request.params.asset_id}" }
+          }
+        }
+      ]
+    }
+  ],
+  "result": null
+}

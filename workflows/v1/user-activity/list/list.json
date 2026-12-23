@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "user-activity/list",
+  "description": "Lists the activity of the caller.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": { "method": "GET", "path": "/api/users/me/activities", "status": 200, "auth": { "mode": "required" } }
+  },
+  "steps": [
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "users/activity",
+        "params": {
+          "person": "${auth.subject}",
+          "workspace": null,
+          "user": "${auth.subject}",
+          "cursor": "${request.query.cursor}",
+          "per_page": "${request.query.per_page}"
+        },
+        "expect": 1
+      }
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

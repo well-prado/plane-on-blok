@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "webhook-logs/forget",
+  "description": "Every night: deletes the old deliveries of webhooks.",
+  "version": "1.0.0",
+  "trigger": { "cron": { "schedule": "17 4 * * *" } },
+  "steps": [{ "name": "run", "node": "db/write@1", "inputs": { "query": "webhooks/forget-logs", "params": {} } }],
+  "result": null
+}

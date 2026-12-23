@@ -1,22 +1,17 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "exp-create",
+  "name": "exports/create",
+  "description": "Exports the work items of some projects to a file.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/export-issues",
       "status": 201,
-      "auth": {
-        "mode": "required"
-      },
+      "auth": { "mode": "required" },
       "body": {
         "type": "object",
-        "properties": {
-          "project": {
-            "description": "The ids of the projects to export; all of them when left out."
-          }
-        }
+        "properties": { "project": { "description": "The ids of the projects to export; all of them when left out." } }
       }
     }
   },
@@ -24,21 +19,14 @@
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "minRole": "member"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
     },
     {
       "name": "file",
       "node": "db/query@1",
       "inputs": {
         "query": "exports/issues",
-        "params": {
-          "workspace": "${access.workspaceId}",
-          "projects": "${request.body.project}"
-        },
+        "params": { "workspace": "${access.workspaceId}", "projects": "${request.body.project}" },
         "expect": 1
       }
     },

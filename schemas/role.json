@@ -1,0 +1,6 @@
+{
+  "description": "A role: 5 is a guest, 15 a member, 20 an admin.",
+  "type": "object",
+  "required": ["role"],
+  "properties": { "role": { "enum": [5, 15, 20] } }
+}

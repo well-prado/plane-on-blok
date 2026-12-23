@@ -1,16 +1,36 @@
 {
   "node": "plane/access@1",
   "setup": [
-    { "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x')" },
-    { "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')" },
-    { "sql": "INSERT INTO workspace_members (id, workspace_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 15)" },
-    { "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')" },
-    { "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000003', 'cy@acme.dev', 'cy', 'x')" },
-    { "sql": "INSERT INTO workspace_members (id, workspace_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000001b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000003', 5)" },
-    { "sql": "INSERT INTO projects (id, workspace_id, identifier, name, network) VALUES ('00000000-0000-4000-8000-00000000001c', '00000000-0000-4000-8000-00000000000a', 'HID', 'Hidden', 0), ('00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', 'IN', 'Inner', 0)" },
-    { "sql": "INSERT INTO project_members (id, workspace_id, project_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-000000000001', 20), ('00000000-0000-4000-8000-00000000003b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-000000000003', 5)" },
-    { "sql": "INSERT INTO states (id, project_id, workspace_id, name, state_group) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', 'Todo', 'unstarted')" },
-    { "sql": "INSERT INTO issues (id, project_id, workspace_id, state_id, sequence_id, name, created_by) VALUES ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000d', 1, 'Theirs', '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000001e', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000d', 2, 'Mine', '00000000-0000-4000-8000-000000000003')" }
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'ada@acme.dev', 'ada', 'x'), ('00000000-0000-4000-8000-000000000002', 'bob@acme.dev', 'bob', 'x')"
+    },
+    {
+      "sql": "INSERT INTO workspaces (id, slug, name, owner_id) VALUES ('00000000-0000-4000-8000-00000000000a', 'acme', 'Acme', '00000000-0000-4000-8000-000000000001')"
+    },
+    {
+      "sql": "INSERT INTO workspace_members (id, workspace_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 15)"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name) VALUES ('00000000-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-00000000000a', 'CORE', 'Core')"
+    },
+    {
+      "sql": "INSERT INTO users (id, email, username, password_hash) VALUES ('00000000-0000-4000-8000-000000000003', 'cy@acme.dev', 'cy', 'x')"
+    },
+    {
+      "sql": "INSERT INTO workspace_members (id, workspace_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000001b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000003', 5)"
+    },
+    {
+      "sql": "INSERT INTO projects (id, workspace_id, identifier, name, network) VALUES ('00000000-0000-4000-8000-00000000001c', '00000000-0000-4000-8000-00000000000a', 'HID', 'Hidden', 0), ('00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', 'IN', 'Inner', 0)"
+    },
+    {
+      "sql": "INSERT INTO project_members (id, workspace_id, project_id, user_id, role) VALUES ('00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-000000000001', 20), ('00000000-0000-4000-8000-00000000003b', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-000000000003', 5)"
+    },
+    {
+      "sql": "INSERT INTO states (id, project_id, workspace_id, name, state_group) VALUES ('00000000-0000-4000-8000-00000000000d', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', 'Todo', 'unstarted')"
+    },
+    {
+      "sql": "INSERT INTO issues (id, project_id, workspace_id, state_id, sequence_id, name, created_by) VALUES ('00000000-0000-4000-8000-00000000000e', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000d', 1, 'Theirs', '00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-00000000001e', '00000000-0000-4000-8000-00000000002c', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000d', 2, 'Mine', '00000000-0000-4000-8000-000000000003')"
+    }
   ],
   "cases": [
     {
@@ -20,7 +40,11 @@
     },
     {
       "name": "and of one of its projects",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000000C" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000000C"
+      },
       "expect": { "output": { "projectId": "00000000-0000-4000-8000-00000000000c" } }
     },
     {
@@ -45,27 +69,50 @@
     },
     {
       "name": "their role in the project is the one that counts",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000002c", "minRole": "admin" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000002c",
+        "minRole": "admin"
+      },
       "expect": { "output": { "role": 20 } }
     },
     {
       "name": "a secret project they are not in",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000001", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000001c" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000001",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000001c"
+      },
       "expect": { "error": "forbidden" }
     },
     {
       "name": "a guest in a public project they are not in",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000003", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000000c" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000003",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000000c"
+      },
       "expect": { "error": "forbidden" }
     },
     {
       "name": "a guest and a work item of someone else",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000003", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000002c", "issueId": "00000000-0000-4000-8000-00000000000e" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000003",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000002c",
+        "issueId": "00000000-0000-4000-8000-00000000000e"
+      },
       "expect": { "error": "forbidden" }
     },
     {
       "name": "a guest and a work item they created",
-      "input": { "actorId": "00000000-0000-4000-8000-000000000003", "slug": "acme", "projectId": "00000000-0000-4000-8000-00000000002c", "issueId": "00000000-0000-4000-8000-00000000001e" },
+      "input": {
+        "actorId": "00000000-0000-4000-8000-000000000003",
+        "slug": "acme",
+        "projectId": "00000000-0000-4000-8000-00000000002c",
+        "issueId": "00000000-0000-4000-8000-00000000001e"
+      },
       "expect": { "output": { "role": 5 } }
     }
   ]

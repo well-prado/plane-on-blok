@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "issue-attachments/upload",
+  "description": "Announces or sends a file of a work item (Plane's older route).",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-attachments",
+      "status": 201,
+      "auth": { "mode": "required" },
+      "body": { "$ref": "../../../../schemas/file.json" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "issue",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "issues/find",
+        "params": { "project": "${access.projectId}", "issue": "${request.params.issue_id}" },
+        "expect": 1
+      }
+    },
+    {
+      "name": "run",
+      "node": "plane/asset-upload@1",
+      "retries": 0,
+      "connect": { "storage": "storage" },
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "workspaceId": "${access.workspaceId}",
+        "projectId": "${access.projectId}",
+        "issueId": "${issue.rows.0.id}",
+        "body": "${request.body}"
+      }
+    }
+  ],
+  "result": "${run}"
+}

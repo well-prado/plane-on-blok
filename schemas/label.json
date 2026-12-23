@@ -1,0 +1,12 @@
+{
+  "description": "A label. `parent` null takes it out of its group.",
+  "type": "object",
+  "properties": {
+    "name": { "type": ["string", "null"] },
+    "color": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "parent": { "type": ["string", "null"] },
+    "parent_id": { "type": ["string", "null"] },
+    "sort_order": { "type": ["number", "null"] }
+  }
+}

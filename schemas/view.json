@@ -1,0 +1,14 @@
+{
+  "description": "A saved view: its name, filters and who sees it.",
+  "type": "object",
+  "properties": {
+    "name": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "filters": { "type": ["object", "null"] },
+    "rich_filters": { "type": ["object", "null"] },
+    "display_filters": { "type": ["object", "null"] },
+    "display_properties": { "type": ["object", "null"] },
+    "logo_props": { "type": ["object", "null"] },
+    "access": { "enum": [0, 1, null] }
+  }
+}

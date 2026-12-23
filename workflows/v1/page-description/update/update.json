@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "page-description/update",
+  "description": "Changes the text of a page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "PATCH",
+      "path": "/api/workspaces/:slug/projects/:project_id/pages/:item_id/description",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": {
+          "description_html": { "type": ["string", "null"] },
+          "description_binary": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    {
+      "name": "found",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "pages/live-document",
+        "params": { "project": "${access.projectId}", "page": "${request.params.item_id}", "user": "${auth.subject}" },
+        "expect": 1
+      }
+    },
+    {
+      "transaction": "save",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/describe",
+            "params": {
+              "project": "${access.projectId}",
+              "html": "${request.body.description_html}",
+              "page": "${request.params.item_id}",
+              "user": "${auth.subject}"
+            }
+          }
+        },
+        { "fail": "page_locked", "if": "${run.rowsAffected} == 0", "message": "The page is locked or archived." },
+        {
+          "name": "version",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "pages/keep-version",
+            "params": { "user": "${auth.subject}", "page": "${run.rows.0.id}" },
+            "expect": 1
+          }
+        }
+      ]
+    }
+  ],
+  "result": "${run.rows.0.page}"
+}

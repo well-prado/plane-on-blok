@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "users/finish-onboarding",
+  "description": "Notes that the caller finished the first steps.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": { "method": "PATCH", "path": "/api/users/me/onboard", "status": 200, "auth": { "mode": "required" } }
+  },
+  "steps": [
+    {
+      "name": "ensure",
+      "node": "db/write@1",
+      "inputs": { "query": "users/profile-ensure", "params": { "user": "${auth.subject}" } }
+    },
+    {
+      "name": "run",
+      "node": "db/write@1",
+      "inputs": { "query": "users/onboard", "params": { "user": "${auth.subject}" }, "expect": 1 }
+    }
+  ],
+  "result": { "is_onboarded": true }
+}

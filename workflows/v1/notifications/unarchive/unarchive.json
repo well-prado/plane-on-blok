@@ -1,25 +1,21 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
-  "name": "notifications-unarchive",
+  "name": "notifications/unarchive",
+  "description": "Takes a notification of the caller out of the archive.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "DELETE",
       "path": "/api/workspaces/:slug/users/notifications/:pk/archive",
       "status": 200,
-      "auth": {
-        "mode": "required"
-      }
+      "auth": { "mode": "required" }
     }
   },
   "steps": [
     {
       "name": "access",
       "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}"
-      }
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
     },
     {
       "name": "run",
@@ -27,9 +23,7 @@
       "inputs": {
         "query": "notifications/mark",
         "params": {
-          "edit": {
-            "archived": false
-          },
+          "edit": { "archived": false },
           "workspace": "${access.workspaceId}",
           "user": "${auth.subject}",
           "notification": "${request.params.pk}"

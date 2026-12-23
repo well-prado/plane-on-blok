@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspace-invitations/accept",
+  "description": "The caller accepts, or declines, an invitation to a workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/api/workspaces/:slug/invitations/:item_id/join",
+      "status": 200,
+      "auth": { "mode": "required" },
+      "body": {
+        "type": "object",
+        "properties": { "token": { "type": ["string", "null"] }, "accepted": { "type": ["boolean", "null"] } }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "invite",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "invites/for-join",
+        "params": {
+          "slug": "${request.params.slug}",
+          "invite": "${request.params.item_id}",
+          "token": "${request.body.token}",
+          "accepted": "${request.body.accepted}",
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "forbidden",
+      "if": "${invite.rows.0.allowed} != true",
+      "message": "This invitation is for another email."
+    },
+    {
+      "conditions": [
+        {
+          "if": "${invite.rows.0.accepted} == true",
+          "steps": [
+            {
+              "transaction": "join",
+              "steps": [
+                {
+                  "name": "accept",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "invites/accept-one",
+                    "params": { "invite": "${invite.rows.0.id}" },
+                    "expect": 1
+                  }
+                },
+                {
+                  "name": "run",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "invites/join-one",
+                    "params": { "user": "${auth.subject}", "invite": "${invite.rows.0.id}" },
+                    "expect": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "else": [
+            {
+              "name": "decline",
+              "node": "db/write@1",
+              "inputs": { "query": "invites/decline", "params": { "invite": "${invite.rows.0.id}" }, "expect": 1 }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": { "joined": "${invite.rows.0.accepted}", "workspace_slug": "${request.params.slug}" }
+}

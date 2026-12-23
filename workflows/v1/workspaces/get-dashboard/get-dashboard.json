@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "workspaces/get-dashboard",
+  "description": "The totals of a workspace's home page.",
+  "version": "1.0.0",
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/dashboard",
+      "status": 200,
+      "auth": { "mode": "required" }
+    }
+  },
+  "steps": [
+    {
+      "name": "access",
+      "node": "plane/access@1",
+      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
+    },
+    {
+      "name": "run",
+      "node": "db/query@1",
+      "inputs": { "query": "workspaces/issue-counts", "params": { "workspace": "${access.workspaceId}" }, "expect": 1 }
+    }
+  ],
+  "result": {
+    "id": "${access.workspaceId}",
+    "name": "Home Dashboard",
+    "widgets": [
+      { "id": "overview_stats", "key": "overview_stats", "is_enabled": true, "widget_filters": {} },
+      { "id": "assigned_issues", "key": "assigned_issues", "is_enabled": true, "widget_filters": {} },
+      { "id": "created_issues", "key": "created_issues", "is_enabled": true, "widget_filters": {} },
+      { "id": "issues_by_state_groups", "key": "issues_by_state_groups", "is_enabled": true, "widget_filters": {} },
+      { "id": "issues_by_priority", "key": "issues_by_priority", "is_enabled": true, "widget_filters": {} },
+      { "id": "recent_activity", "key": "recent_activity", "is_enabled": true, "widget_filters": {} },
+      { "id": "recent_projects", "key": "recent_projects", "is_enabled": true, "widget_filters": {} }
+    ],
+    "stats": "${run.rows.0}"
+  }
+}
