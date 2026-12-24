@@ -9,16 +9,11 @@
       "path": "/api/workspaces/:slug/projects",
       "aliases": [{ "path": "/api/v1/workspaces/:slug/projects" }],
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-member" },
       "body": { "$ref": "../../../../schemas/project-new.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
-    },
     {
       "name": "taken",
       "node": "db/query@1",

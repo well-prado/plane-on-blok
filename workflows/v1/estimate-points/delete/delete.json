@@ -8,20 +8,10 @@
       "method": "DELETE",
       "path": "/api/workspaces/:slug/projects/:project_id/estimates/:estimate_id/estimate-points/:estimate_point_id",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "project-member" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "transaction": "remove",
       "steps": [

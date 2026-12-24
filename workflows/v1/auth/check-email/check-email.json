@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/auth/email-check",
       "status": 200,
-      "auth": { "mode": "public" },
+      "auth": { "mode": "public", "access": "public" },
       "rateLimit": { "limit": 20, "per": "1m", "by": "ip" },
       "body": { "type": "object", "properties": { "email": { "type": ["string", "null"] } } }
     }

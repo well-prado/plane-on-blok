@@ -8,16 +8,11 @@
       "method": "POST",
       "path": "/api/assets/v2/workspaces/:slug/duplicate-assets/:asset_id",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-member" },
       "body": { "type": "object", "properties": { "project_id": { "type": ["string", "null"] } } }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

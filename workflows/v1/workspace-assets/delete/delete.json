@@ -8,15 +8,10 @@
       "method": "DELETE",
       "path": "/api/assets/v2/workspaces/:slug/:asset_id",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace-member" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
-    },
     {
       "transaction": "remove",
       "steps": [

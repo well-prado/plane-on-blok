@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/assets/v2/upload/:asset_id",
       "status": 204,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "own" },
       "body": { "description": "The file, as a multipart form or its raw bytes." }
     }
   },

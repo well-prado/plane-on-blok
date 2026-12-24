@@ -4,14 +4,14 @@
   "description": "Lists the work items of every project of a workspace the caller is in.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/api/workspaces/:slug/issues", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "GET",
+      "path": "/api/workspaces/:slug/issues",
+      "status": 200,
+      "auth": { "mode": "required", "access": "workspace" }
+    }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/query@1",

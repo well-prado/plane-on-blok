@@ -8,7 +8,7 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id/issues/:issue_id/issue-links/:item_id",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "work-item-member" },
       "body": {
         "type": "object",
         "properties": {
@@ -19,17 +19,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member",
-        "issueId": "${request.params.issue_id}"
-      }
-    },
     {
       "name": "old",
       "node": "db/query@1",

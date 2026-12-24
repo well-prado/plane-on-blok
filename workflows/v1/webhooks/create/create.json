@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/webhooks",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-admin" },
       "body": {
         "type": "object",
         "required": ["url"],
@@ -25,11 +25,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "admin" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

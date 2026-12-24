@@ -8,20 +8,11 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id/views/:item_id",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project" },
       "body": { "$ref": "../../../../schemas/view.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}"
-      }
-    },
     {
       "name": "found",
       "node": "db/query@1",

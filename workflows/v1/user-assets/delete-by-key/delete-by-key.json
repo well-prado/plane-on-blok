@@ -8,7 +8,7 @@
       "method": "DELETE",
       "path": "/api/users/file-assets/:asset_key",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "own" }
     }
   },
   "steps": [

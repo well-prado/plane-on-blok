@@ -4,7 +4,12 @@
   "description": "Answers the token the sign-in forms send back.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/auth/get-csrf-token", "status": 200, "auth": { "mode": "public" } }
+    "http": {
+      "method": "GET",
+      "path": "/auth/get-csrf-token",
+      "status": 200,
+      "auth": { "mode": "public", "access": "public" }
+    }
   },
   "steps": [{ "name": "csrf", "node": "crypto/random@1", "inputs": { "bytes": 32, "encoding": "hex" } }],
   "result": {

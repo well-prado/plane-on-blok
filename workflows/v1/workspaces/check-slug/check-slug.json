@@ -4,7 +4,12 @@
   "description": "Says whether a workspace's address is free.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/api/workspace-slug-check", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "GET",
+      "path": "/api/workspace-slug-check",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {

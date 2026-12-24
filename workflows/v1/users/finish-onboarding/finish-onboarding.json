@@ -4,7 +4,12 @@
   "description": "Notes that the caller finished the first steps.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "PATCH", "path": "/api/users/me/onboard", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/onboard",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {

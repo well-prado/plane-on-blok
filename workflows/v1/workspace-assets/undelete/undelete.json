@@ -8,15 +8,10 @@
       "method": "PATCH",
       "path": "/api/assets/v2/workspaces/:slug/:asset_id/restore",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

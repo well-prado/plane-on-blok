@@ -4,7 +4,12 @@
   "description": "Refuses, with the reason, to change an address: this Plane sends no email.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "PATCH", "path": "/api/users/me/email", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "PATCH",
+      "path": "/api/users/me/email",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {

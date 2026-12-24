@@ -8,16 +8,11 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/draft-to-issue/:draft_id",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace" },
       "body": { "$ref": "../../../../schemas/draft.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "found",
       "node": "db/query@1",

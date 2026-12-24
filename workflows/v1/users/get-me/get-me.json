@@ -3,7 +3,14 @@
   "name": "users/get-me",
   "description": "Shows the caller.",
   "version": "1.0.0",
-  "trigger": { "http": { "method": "GET", "path": "/api/users/me", "status": 200, "auth": { "mode": "required" } } },
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/users/me",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
+  },
   "steps": [
     {
       "name": "run",

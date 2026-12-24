@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/assets/v2/workspaces/:slug/restore/:asset_id",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "checked-in-query" }
     }
   },
   "steps": [

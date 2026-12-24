@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/workspaces/:slug/invitations/:item_id/join",
       "status": 200,
-      "auth": { "mode": "public" },
+      "auth": { "mode": "public", "access": "public" },
       "rateLimit": { "limit": 60, "per": "1m", "by": "ip" }
     }
   },

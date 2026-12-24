@@ -63,6 +63,7 @@ not here:
 
 | Folder | What is in it |
 |---|---|
+| `blok.json` `access` | Who may use a route, by name: 14 rules, and every route names one. A route that names none does not load |
 | `workflows/v1/` | One JSON file per behaviour, named `<resource>/<verb>`: who may call it, its steps and its answer |
 | `schemas/` | The bodies that several routes accept |
 | `queries/` | The SQL those steps run |

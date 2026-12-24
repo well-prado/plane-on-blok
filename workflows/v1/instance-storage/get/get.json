@@ -4,16 +4,13 @@
   "description": "Shows what takes the most room in the database.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/api/instances/storage", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "GET",
+      "path": "/api/instances/storage",
+      "status": 200,
+      "auth": { "mode": "required", "access": "instance-admin" }
+    }
   },
-  "steps": [
-    {
-      "name": "admin",
-      "node": "db/query@1",
-      "inputs": { "query": "instance/is-admin", "params": { "user": "${auth.subject}" }, "expect": 1 }
-    },
-    { "fail": "forbidden", "if": "${admin.rows.0.admin} != true", "message": "Instance admin access required." },
-    { "name": "run", "node": "db/query@1", "inputs": { "query": "instance/storage", "params": {} } }
-  ],
+  "steps": [{ "name": "run", "node": "db/query@1", "inputs": { "query": "instance/storage", "params": {} } }],
   "result": "${run.rows}"
 }

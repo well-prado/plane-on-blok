@@ -8,15 +8,10 @@
       "method": "DELETE",
       "path": "/api/workspaces/:slug/draft-issues/:item_id",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

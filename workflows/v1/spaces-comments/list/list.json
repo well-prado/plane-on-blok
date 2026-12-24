@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/public/anchor/:anchor/issues/:issue_id/comments",
       "status": 200,
-      "auth": { "mode": "optional" },
+      "auth": { "mode": "optional", "access": "board" },
       "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
     }
   },

@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/users/notifications/mark-all-read",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace" },
       "body": {
         "type": ["object", "null"],
         "properties": {
@@ -20,11 +20,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

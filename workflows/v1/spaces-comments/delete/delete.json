@@ -8,7 +8,7 @@
       "method": "DELETE",
       "path": "/api/public/anchor/:anchor/issues/:issue_id/comments/:comment_id",
       "status": 204,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "board" },
       "rateLimit": { "limit": 60, "per": "1m" }
     }
   },

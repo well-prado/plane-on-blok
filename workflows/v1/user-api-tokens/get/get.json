@@ -4,7 +4,12 @@
   "description": "Shows a personal API token of the caller.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/api/users/api-tokens/:pk", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "GET",
+      "path": "/api/users/api-tokens/:pk",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {

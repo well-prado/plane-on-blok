@@ -4,7 +4,12 @@
   "description": "Deletes a personal API token: it stops signing in at once.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "DELETE", "path": "/api/users/api-tokens/:pk", "status": 204, "auth": { "mode": "required" } }
+    "http": {
+      "method": "DELETE",
+      "path": "/api/users/api-tokens/:pk",
+      "status": 204,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {

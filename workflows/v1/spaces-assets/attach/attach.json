@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/public/assets/v2/anchor/:anchor/:asset_id/bulk",
       "status": 204,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "board" },
       "rateLimit": { "limit": 60, "per": "1m" },
       "body": {
         "type": "object",

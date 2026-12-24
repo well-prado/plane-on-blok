@@ -8,17 +8,9 @@
       "method": "DELETE",
       "path": "/api/instances/configurations/disable-email-feature",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "instance-admin" }
     }
   },
-  "steps": [
-    {
-      "name": "admin",
-      "node": "db/query@1",
-      "inputs": { "query": "instance/is-admin", "params": { "user": "${auth.subject}" }, "expect": 1 }
-    },
-    { "fail": "forbidden", "if": "${admin.rows.0.admin} != true", "message": "Instance admin access required." },
-    { "fail": "not_available", "message": "This Plane sends no email." }
-  ],
+  "steps": [{ "fail": "not_available", "message": "This Plane sends no email." }],
   "result": null
 }

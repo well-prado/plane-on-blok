@@ -8,16 +8,11 @@
       "method": "POST",
       "path": "/api/assets/v2/workspaces/:slug",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-member" },
       "body": { "$ref": "../../../../schemas/file.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
-    },
     {
       "name": "run",
       "node": "plane/asset-upload@1",

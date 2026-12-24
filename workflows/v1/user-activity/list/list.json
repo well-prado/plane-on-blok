@@ -4,7 +4,12 @@
   "description": "Lists the activity of the caller.",
   "version": "1.0.0",
   "trigger": {
-    "http": { "method": "GET", "path": "/api/users/me/activities", "status": 200, "auth": { "mode": "required" } }
+    "http": {
+      "method": "GET",
+      "path": "/api/users/me/activities",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
   },
   "steps": [
     {
