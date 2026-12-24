@@ -3,7 +3,14 @@
   "name": "auth/sign-out",
   "description": "Ends the caller's session.",
   "version": "1.0.0",
-  "trigger": { "http": { "method": "POST", "path": "/auth/sign-out", "status": 200, "auth": { "mode": "public" } } },
+  "trigger": {
+    "http": {
+      "method": "POST",
+      "path": "/auth/sign-out",
+      "status": 200,
+      "auth": { "mode": "public", "access": "public" }
+    }
+  },
   "steps": [{ "name": "csrf", "node": "crypto/random@1", "inputs": { "bytes": 32, "encoding": "hex" } }],
   "result": {
     "$http": {

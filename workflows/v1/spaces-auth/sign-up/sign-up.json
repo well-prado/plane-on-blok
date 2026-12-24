@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/auth/spaces/sign-up",
       "status": 200,
-      "auth": { "mode": "public" },
+      "auth": { "mode": "public", "access": "public" },
       "rateLimit": { "limit": 5, "per": "1m", "by": "ip" },
       "body": { "$ref": "../../../../schemas/sign-up.json" }
     }

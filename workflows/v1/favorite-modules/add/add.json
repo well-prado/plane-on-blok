@@ -8,20 +8,11 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/user-favorite-modules",
       "status": 204,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project" },
       "body": { "type": "object", "properties": { "module": { "type": "string" } }, "required": ["module"] }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}"
-      }
-    },
     {
       "name": "run",
       "node": "db/write@1",

@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/public/workspaces/:slug/projects/:project_id/anchor",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "checked-in-query" },
       "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
     }
   },

@@ -8,7 +8,7 @@
       "method": "PATCH",
       "path": "/api/users/me/tour-completed",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "own" }
     }
   },
   "steps": [

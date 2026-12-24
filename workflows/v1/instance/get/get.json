@@ -3,7 +3,14 @@
   "name": "instance/get",
   "description": "What the web app needs to know about this Plane before anyone signs in.",
   "version": "1.0.0",
-  "trigger": { "http": { "method": "GET", "path": "/api/instances", "status": 200, "auth": { "mode": "optional" } } },
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/instances",
+      "status": 200,
+      "auth": { "mode": "optional", "access": "public" }
+    }
+  },
   "steps": [
     {
       "name": "run",

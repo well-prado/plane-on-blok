@@ -8,7 +8,7 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/user-properties",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace" },
       "body": {
         "type": "object",
         "properties": {
@@ -23,11 +23,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

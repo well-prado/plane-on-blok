@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/issues",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-member" },
       "body": {
         "type": "object",
         "properties": {
@@ -27,16 +27,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "name": "guard",
       "node": "db/query@1",

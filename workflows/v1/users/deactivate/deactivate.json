@@ -3,7 +3,14 @@
   "name": "users/deactivate",
   "description": "Closes the account of the caller and takes them out of their workspaces.",
   "version": "1.0.0",
-  "trigger": { "http": { "method": "DELETE", "path": "/api/users/me", "status": 204, "auth": { "mode": "required" } } },
+  "trigger": {
+    "http": {
+      "method": "DELETE",
+      "path": "/api/users/me",
+      "status": 204,
+      "auth": { "mode": "required", "access": "own" }
+    }
+  },
   "steps": [
     {
       "name": "check",

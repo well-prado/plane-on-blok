@@ -41,6 +41,108 @@
       "wrong_password": 400
     }
   },
+  "access": {
+    "workspace": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}"
+      }
+    },
+    "workspace-member": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "member"
+      }
+    },
+    "workspace-admin": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "minRole": "admin"
+      }
+    },
+    "project": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}"
+      }
+    },
+    "project-member": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "member"
+      }
+    },
+    "project-admin": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "minRole": "admin"
+      }
+    },
+    "work-item": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "issueId": "${request.params.issue_id}"
+      }
+    },
+    "work-item-member": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.params.project_id}",
+        "issueId": "${request.params.issue_id}",
+        "minRole": "member"
+      }
+    },
+    "project-in-body": {
+      "node": "plane/access@1",
+      "inputs": {
+        "actorId": "${auth.subject}",
+        "slug": "${request.params.slug}",
+        "projectId": "${request.body.project_id}",
+        "minRole": "member"
+      }
+    },
+    "instance-admin": {
+      "node": "db/query@1",
+      "inputs": {
+        "query": "instance/is-admin",
+        "params": {
+          "user": "${auth.subject}"
+        },
+        "expect": 1
+      },
+      "allow": "${access.rows.0.admin} == true"
+    },
+    "own": {
+      "open": "Reads and changes only what is the caller's own, by ${auth.subject}, or what any signed-in person may see."
+    },
+    "checked-in-query": {
+      "open": "Its query looks for the caller among the members (or the people invited) and finds nothing for anyone else."
+    },
+    "board": {
+      "open": "A published board: its queries reach only what the board of that anchor shows, and change only what the caller wrote."
+    },
+    "public": {
+      "open": "Anyone may call it: signing in and up, and what the sign-in pages read."
+    }
+  },
   "retention": {
     "age": "7d"
   },

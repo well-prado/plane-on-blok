@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/assets/v2/download/:asset_id",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "checked-in-query" },
       "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
     }
   },

@@ -8,20 +8,11 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/user-properties",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project" },
       "body": { "$ref": "../../../../schemas/list-preferences.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}"
-      }
-    },
     {
       "name": "save",
       "node": "db/write@1",

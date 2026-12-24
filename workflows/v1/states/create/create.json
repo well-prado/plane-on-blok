@@ -8,22 +8,12 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/states",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-member" },
       "errors": { "state_name_taken": 400, "sql_constraint_failed": 400 },
       "body": { "$ref": "../../../../schemas/state.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "name": "name",
       "node": "db/query@1",

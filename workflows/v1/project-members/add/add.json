@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/projects/:project_id/members",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-admin" },
       "body": {
         "type": "object",
         "required": ["members"],
@@ -28,16 +28,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "admin"
-      }
-    },
     {
       "name": "check",
       "node": "db/query@1",

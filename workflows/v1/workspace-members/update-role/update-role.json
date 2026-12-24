@@ -8,16 +8,11 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/members/:pk",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-admin" },
       "body": { "$ref": "../../../../schemas/role.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "admin" }
-    },
     {
       "name": "check",
       "node": "db/query@1",

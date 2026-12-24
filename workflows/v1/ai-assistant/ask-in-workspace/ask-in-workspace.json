@@ -8,16 +8,9 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/ai-assistant",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
-  "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
-    { "fail": "not_available", "message": "No AI provider is connected to this Plane." }
-  ],
+  "steps": [{ "fail": "not_available", "message": "No AI provider is connected to this Plane." }],
   "result": null
 }

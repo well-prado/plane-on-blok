@@ -8,15 +8,10 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/export-analytics",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "fail": "not_available",
       "message": "This Plane sends no email, so it cannot mail an export; use Settings, Exports to download the work items."

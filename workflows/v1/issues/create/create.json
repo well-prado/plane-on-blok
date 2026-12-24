@@ -9,21 +9,11 @@
       "path": "/api/workspaces/:slug/projects/:project_id/issues",
       "aliases": [{ "path": "/api/v1/workspaces/:slug/projects/:project_id/issues" }],
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-member" },
       "body": { "$ref": "../../../../schemas/work-item.json" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "name": "refs",
       "node": "db/query@1",

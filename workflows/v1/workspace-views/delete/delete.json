@@ -8,15 +8,10 @@
       "method": "DELETE",
       "path": "/api/workspaces/:slug/views/:pk",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "found",
       "node": "db/query@1",

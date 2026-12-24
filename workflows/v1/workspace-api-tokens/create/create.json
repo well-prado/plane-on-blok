@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/api-tokens",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace-member" },
       "body": {
         "type": "object",
         "properties": {
@@ -20,11 +20,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}", "minRole": "member" }
-    },
     {
       "name": "plan",
       "node": "db/query@1",

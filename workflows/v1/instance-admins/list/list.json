@@ -9,16 +9,10 @@
       "path": "/api/instances/admins",
       "aliases": [{ "path": "/api/instances/admins/list" }],
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "instance-admin" }
     }
   },
   "steps": [
-    {
-      "name": "admin",
-      "node": "db/query@1",
-      "inputs": { "query": "instance/is-admin", "params": { "user": "${auth.subject}" }, "expect": 1 }
-    },
-    { "fail": "forbidden", "if": "${admin.rows.0.admin} != true", "message": "Instance admin access required." },
     { "name": "run", "node": "db/query@1", "inputs": { "query": "instance/admins", "params": { "only": null } } }
   ],
   "result": "${run.rows}"

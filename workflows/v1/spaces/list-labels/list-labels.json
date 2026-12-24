@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/public/anchor/:anchor/labels",
       "status": 200,
-      "auth": { "mode": "public" },
+      "auth": { "mode": "public", "access": "board" },
       "rateLimit": { "limit": 600, "per": "1m", "by": "ip" }
     }
   },

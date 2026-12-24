@@ -8,15 +8,9 @@
       "method": "GET",
       "path": "/api/workspaces/:slug/analytic-view",
       "status": 200,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "workspace" }
     }
   },
-  "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    }
-  ],
+  "steps": [],
   "result": []
 }

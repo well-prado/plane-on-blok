@@ -3,7 +3,14 @@
   "name": "unsplash/search",
   "description": "Answers no cover photos: this Plane does not call Unsplash.",
   "version": "1.0.0",
-  "trigger": { "http": { "method": "GET", "path": "/api/unsplash", "status": 200, "auth": { "mode": "required" } } },
+  "trigger": {
+    "http": {
+      "method": "GET",
+      "path": "/api/unsplash",
+      "status": 200,
+      "auth": { "mode": "required", "access": "own" }
+    }
+  },
   "steps": [
     {
       "name": "run",

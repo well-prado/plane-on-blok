@@ -8,7 +8,7 @@
       "method": "PATCH",
       "path": "/api/assets/v2/user-assets/:asset_id",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "own" }
     }
   },
   "steps": [

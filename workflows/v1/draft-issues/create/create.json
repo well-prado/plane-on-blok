@@ -8,21 +8,11 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/draft-issues",
       "status": 201,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-in-body" },
       "body": { "type": "object", "required": ["project_id"], "properties": { "project_id": { "type": "string" } } }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.body.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "name": "refs",
       "node": "db/query@1",

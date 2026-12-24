@@ -8,16 +8,11 @@
       "method": "POST",
       "path": "/api/workspaces/:slug/workspace-views",
       "status": 204,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace" },
       "body": { "type": "object", "properties": { "view_props": { "type": ["object", "null"] } } }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "run",
       "node": "db/write@1",

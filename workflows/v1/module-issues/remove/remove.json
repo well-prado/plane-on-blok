@@ -8,20 +8,10 @@
       "method": "DELETE",
       "path": "/api/workspaces/:slug/projects/:project_id/modules/:item_id/issues/:issue_id",
       "status": 204,
-      "auth": { "mode": "required" }
+      "auth": { "mode": "required", "access": "project-member" }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "member"
-      }
-    },
     {
       "transaction": "remove",
       "steps": [

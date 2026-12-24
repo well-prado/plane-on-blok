@@ -8,7 +8,7 @@
       "method": "POST",
       "path": "/auth/spaces/sign-out",
       "status": 200,
-      "auth": { "mode": "public" },
+      "auth": { "mode": "public", "access": "public" },
       "body": { "type": "object", "properties": { "next_path": { "type": ["string", "null"] } } }
     }
   },

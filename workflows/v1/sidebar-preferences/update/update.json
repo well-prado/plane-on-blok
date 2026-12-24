@@ -8,16 +8,11 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/sidebar-preferences",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "workspace" },
       "body": { "type": "array", "items": { "type": "object" } }
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": { "actorId": "${auth.subject}", "slug": "${request.params.slug}" }
-    },
     {
       "name": "change",
       "node": "db/write@1",

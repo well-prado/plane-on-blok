@@ -8,7 +8,7 @@
       "method": "PATCH",
       "path": "/api/workspaces/:slug/projects/:project_id",
       "status": 200,
-      "auth": { "mode": "required" },
+      "auth": { "mode": "required", "access": "project-admin" },
       "body": {
         "type": "object",
         "properties": {
@@ -37,16 +37,6 @@
     }
   },
   "steps": [
-    {
-      "name": "access",
-      "node": "plane/access@1",
-      "inputs": {
-        "actorId": "${auth.subject}",
-        "slug": "${request.params.slug}",
-        "projectId": "${request.params.project_id}",
-        "minRole": "admin"
-      }
-    },
     {
       "name": "taken",
       "node": "db/query@1",

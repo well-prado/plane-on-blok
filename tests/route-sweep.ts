@@ -1,5 +1,7 @@
 // Calls every http route of the app once, aliases included, with real ids, and reports what broke: a 5xx, a read
-// that is not a 200, or a route that requires a sign-in and answers an anonymous caller.
+// that is not a 200, a route that requires a sign-in and answers an anonymous caller, or a route
+// of a workspace, or for admins, that answers someone who is neither.
+import { randomBytes } from "node:crypto";
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +12,8 @@ interface Route {
   method: string;
   path: string;
   auth: string;
+  /** The rule of blok.json `access` the route names. */
+  access: string;
 }
 
 function routes(): Route[] {
@@ -18,7 +22,7 @@ function routes(): Route[] {
     const http = JSON.parse(readFileSync(join(APP, file), "utf8")).trigger?.http;
     if (!http) continue;
     for (const alias of [{}, ...(http.aliases ?? [])]) {
-      found.push({ id: file, method: http.method, path: http.path, ...alias, auth: http.auth?.mode ?? "public" });
+      found.push({ id: file, method: http.method, path: http.path, ...alias, auth: http.auth?.mode ?? "public", access: http.auth?.access });
     }
   }
   // Reads first, then edits and creates, and what removes, archives or leaves last.
@@ -105,7 +109,7 @@ function fill(path: string, p: Plane, ids: Ids): string {
     return byFolder[at] ?? ids.issue;
   };
   const values: Record<string, string> = {
-    slug: p.slug, project_id: p.projectId, issue_id: ids.issue, work_item_id: ids.issue, user_id: p.userId,
+    slug: p.slug, project_id: p.projectId, issue_id: ids.issue, user_id: p.userId,
     member_id: p.userId, subscriber_id: p.userId, workspace_id: ids.workspace, asset_id: /\/(static|user-assets)\//.test(path) ? ids.image : ids.asset, asset_key: ids.asset,
     export_id: ids.exported, anchor: "core-public", estimate_id: ids.estimates, estimate_point_id: ids.estimatePoint, comment_id: path.startsWith("/api/public/") ? ids.publicComment : ids.comment, page_id: ids.pages,
     module_id: ids.modules, cycle_id: ids.cycles, view_id: ids.views, webhook_id: ids.webhooks, draft_id: ids.drafts,
@@ -119,6 +123,21 @@ export async function sweepRoutes(p: Plane) {
   const failures: string[] = [];
   const all = routes();
   let guarded = 0;
+  let closed = 0;
+  // Signed in, in no workspace and no admin. A body the route refuses first says nothing (422).
+  const outsider = await p.call("POST", "/auth/sign-up", { email: "eve@elsewhere.dev", password: randomBytes(12).toString("hex"), display_name: "Eve" }, null);
+  const rules = JSON.parse(readFileSync(join(APP, "blok.json"), "utf8")).access;
+  // By the path too, not only by the rule: a route of a workspace that names the wrong rule is found.
+  // The one exception is an invitation, which whoever has its link reads.
+  const isForSome = (r: Route) =>
+    rules[r.access].node || (/:(slug|workspace_id|project_id)\b/.test(r.path) && !r.id.includes("/get-public/"));
+  // Before anything is changed or removed: a refusal must come from the rule, not from a thing gone.
+  for (const r of all.filter(isForSome)) {
+    const body = r.method === "GET" || r.method === "DELETE" ? undefined : {};
+    const stranger = await p.call(r.method, fill(r.path, p, ids), body, outsider.json.access_token);
+    if (stranger.status === 403 || stranger.status === 404) closed++;
+    else if (stranger.status !== 422) failures.push(`${r.method} ${r.path}: ${stranger.status} to a stranger, under the rule ${r.access} (${r.id})`);
+  }
   for (const r of all) {
     const path = fill(r.path, p, ids);
     const body = r.method === "GET" || r.method === "DELETE" ? undefined : {};
@@ -131,5 +150,5 @@ export async function sweepRoutes(p: Plane) {
     const bad = r.method === "GET" ? res.status !== 200 : res.status >= 500;
     if (bad) failures.push(`${r.method} ${r.path}: ${res.status} ${res.text.slice(0, 160)} (${r.id})`);
   }
-  return { routes: all.length, guarded, failures };
+  return { routes: all.length, guarded, closed, failures };
 }
