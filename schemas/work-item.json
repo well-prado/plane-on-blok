@@ -18,6 +18,6 @@
     "label_ids": { "description": "A list of ids; null is the same as leaving it out." },
     "labels": { "description": "A list of ids; null is the same as leaving it out." },
     "is_draft": { "type": ["boolean", "null"] },
-    "skip_activity": { "type": ["boolean", "null"] }
+    "skip_activity": { "enum": [true, false, "true", "false", null] }
   }
 }

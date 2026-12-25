@@ -99,7 +99,7 @@ try {
   await sql`UPDATE issues SET updated_at = NOW() - INTERVAL '70 days' WHERE id IN (${third}, ${fourth})`;
   await tidy();
   assert.deepEqual([(await of(third)).state_group, (await of(fourth)).archived], ["backlog", false], "no project asked for it");
-  await answer(200, "PATCH", P, { close_in: 2, archive_in: 2 });
+  await answer(200, "PATCH", P, { close_in: 2, archive_in: "2" });
   await tidy();
   assert.deepEqual([(await of(third)).state_group, (await of(third)).archived, (await of(fourth)).archived], ["cancelled", false, true]);
   assert.equal((await of(second)).state_group, "backlog", "touched today");
