@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
   "name": "users/deactivate",
-  "description": "Closes the account of the caller and takes them out of their workspaces.",
+  "description": "Closes the account of the caller and takes them out of their workspaces, on every device.",
   "version": "1.0.0",
   "trigger": {
     "http": {
@@ -45,8 +45,19 @@
           "name": "run",
           "node": "db/write@1",
           "inputs": { "query": "users/deactivate", "params": { "user": "${auth.subject}" }, "expect": 1 }
+        },
+        {
+          "name": "ended",
+          "node": "db/write@1",
+          "inputs": { "query": "auth/sessions-end", "params": { "user": "${auth.subject}" } }
         }
       ]
+    },
+    {
+      "name": "revoked",
+      "node": "jwt/revoke@1",
+      "each": "${ended.rows}",
+      "inputs": { "jwtId": "${item.id}", "expiresAt": "${item.expires}" }
     }
   ],
   "result": {

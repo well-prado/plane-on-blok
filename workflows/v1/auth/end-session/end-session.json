@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "auth/end-session",
+  "description": "Ends the session of a browser's cookie, so that no copy of it signs in. Any other token, such as an API token, is left alone.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "session",
+      "node": "jwt/verify@1",
+      "if": "${request.body.token} != null",
+      "inputs": { "token": "${request.body.token}" },
+      "connect": { "key": "jwt" }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${session.valid} == true && ${session.claims.kind} == null",
+          "steps": [
+            { "name": "revoked", "node": "jwt/revoke@1", "inputs": { "token": "${request.body.token}" } },
+            {
+              "name": "forgotten",
+              "node": "db/write@1",
+              "inputs": { "query": "auth/session-forget", "params": { "id": "${session.claims.jti}" } }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": { "ended": "${session.valid}" }
+}
