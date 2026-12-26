@@ -152,6 +152,29 @@ try {
   await ask(401, "POST", "/auth/sign-in", { email: "bob@acme.dev", password: "bob-password" }, null);
   await signIn("bob", "bob-password-2");
 
+  // Signing out ends that session for whoever has a copy of it, and no other; never an API token, nor by a forged one.
+  const signOut = (path: string, cookie?: string) =>
+    fetch(`${plane.base}${path}`, { method: "POST", redirect: "manual", headers: { origin: plane.base, ...(cookie ? { cookie: `session-id=${cookie}` } : {}) } });
+  const session = (more = {}) => plane.sign({ sub: bob.id, email: "bob@acme.dev", exp: Math.floor(Date.now() / 1000) + 600, ...more });
+  const saved = async () => (await sql`SELECT COUNT(*)::int AS n FROM user_sessions WHERE user_id = ${bob.id}::uuid`)[0].n;
+  const before = await saved();
+  for (const [path, status, here] of [["/auth/sign-out", 200, await signIn("bob", "bob-password-2")], ["/auth/spaces/sign-out", 302, session({ jti: "here" })]] as const) {
+    const there = session({ jti: "there" });
+    const [head, body] = there.split(".");
+    for (const cookie of [undefined, "stale", `${head}.${body}.AAAA`, api]) assert.equal((await signOut(path, cookie)).status, status);
+    for (const kept of [here, there, api]) await mine(kept);
+    const out = await signOut(path, here);
+    assert.deepEqual([out.status, /session-id=;/.test(out.headers.get("set-cookie") ?? "")], [status, true]);
+    await mine(here, 401);
+    await mine(there);
+  }
+  assert.equal(await saved(), before);
+  // One opened before the sessions were saved, without an id.
+  const old = session();
+  await mine(old);
+  await signOut("/auth/sign-out", old);
+  await mine(old, 401);
+
   // A sign-in that checked the old password while it was being changed opens nothing.
   let late: Promise<any>;
   await sql.begin(async (tx) => {
@@ -168,7 +191,11 @@ try {
 
   // Deactivated, a person leaves every workspace; signing in again opens the account.
   assert.match((await ask(400, "DELETE", "/api/users/me")).message, /admin of this Plane/);
+  const [{ id: jti }] = await sql`INSERT INTO user_sessions VALUES (gen_random_uuid(), ${bob.id}::uuid, NOW() + INTERVAL '10 minutes') RETURNING id`;
+  const tablet = session({ jti });
+  await mine(tablet);
   const gone = await call("DELETE", "/api/users/me", undefined, bob.token);
+  for (const ended of [bob.token, tablet]) await mine(ended, 401);
   assert.deepEqual([gone.status, /session-id=;/.test(gone.headers.get("set-cookie") ?? "")], [204, true]);
   assert.deepEqual((await roles()).bob, [15, false]);
   assert.deepEqual(await ask(200, "GET", "/api/users/me/workspaces", undefined, await signIn("bob", "bob-password-2")), []);
