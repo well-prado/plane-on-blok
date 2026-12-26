@@ -8,15 +8,36 @@
       "method": "GET",
       "path": "/api/instances",
       "status": 200,
-      "auth": { "mode": "optional", "access": "public" }
+      "auth": {
+        "mode": "optional",
+        "access": "public"
+      }
     }
   },
   "steps": [
     {
+      "name": "mail",
+      "node": "plane/mail-status@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
       "name": "run",
       "node": "db/query@1",
-      "inputs": { "query": "instance/get", "params": { "user": "${auth.subject}" }, "expect": 1 }
+      "inputs": {
+        "query": "instance/get",
+        "params": {
+          "user": "${auth.subject}",
+          "mail": "${mail.ready}"
+        },
+        "expect": 1
+      }
     }
   ],
-  "result": { "config": "${run.rows.0.config}", "instance": "${run.rows.0.instance}" }
+  "result": {
+    "config": "${run.rows.0.config}",
+    "instance": "${run.rows.0.instance}"
+  }
 }

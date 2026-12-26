@@ -1,5 +1,5 @@
 import { type BlokCtx, getPg, newId, statement, writeAll } from "../../../lib/plane-db/pg.ts";
-import { type SignForm, cleanEmail, hashPassword, openSession, refuse } from "../../../lib/session/session.ts";
+import { type SignForm, cleanEmail, hashPassword, newSession, openSession, refuse } from "../../../lib/session/session.ts";
 
 interface SignUpForm extends SignForm {
   firstName?: string;
@@ -28,6 +28,7 @@ export default async function execute(input: SignUpForm, ctx: BlokCtx) {
   const mailbox = email.split("@")[0];
   const displayName = (input.displayName || `${firstName} ${lastName}`).trim() || mailbox;
   const username = `${mailbox.replace(/[^a-z0-9]/gi, "")}_${id.slice(0, 6)}`;
+  const session = newSession();
   const user = await writeAll(
     ctx,
     statement`
@@ -35,6 +36,7 @@ export default async function execute(input: SignUpForm, ctx: BlokCtx) {
       VALUES (${id}::uuid, ${email}, ${username}, ${hashPassword(password)}, ${firstName || displayName.split(" ")[0]}, ${lastName}, ${displayName}, ${now.first}::boolean)
       RETURNING *`,
     statement`INSERT INTO user_profiles (id, user_id, is_onboarded) VALUES (gen_random_uuid(), ${id}::uuid, TRUE)`,
+    statement`INSERT INTO user_sessions (id, user_id, expires_at) VALUES (${session.id}::uuid, ${id}::uuid, ${session.expiresAt}::timestamptz)`,
   );
-  return openSession(ctx, input, user, 201);
+  return openSession(ctx, input, user, session, 201);
 }

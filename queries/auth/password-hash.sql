@@ -1,2 +1,2 @@
--- The stored password of the caller.
-SELECT password_hash AS hash FROM users WHERE id = :user::uuid
+-- The caller's email and stored password.
+SELECT email, password_hash AS hash FROM users WHERE id = :user::uuid

@@ -14,10 +14,10 @@ FROM (
   SELECT known.users, jsonb_build_object(
       -- The same rule as the sign-up: the first account, or everyone when an admin opened it.
       'enable_signup', known.users = 0 OR known.open = '1',
-      'is_email_password_enabled', TRUE, 'is_self_managed', TRUE
+      'is_email_password_enabled', TRUE, 'is_smtp_configured', :mail::boolean, 'is_self_managed', TRUE
     ) || '{
       "is_workspace_creation_disabled": false, "is_google_enabled": false, "is_github_enabled": false, "is_gitlab_enabled": false,
-      "is_gitea_enabled": false, "is_magic_login_enabled": false, "is_smtp_configured": false,
+      "is_gitea_enabled": false, "is_magic_login_enabled": false,
       "admin_base_url": null, "space_base_url": null, "app_base_url": null
     }'::jsonb AS config,
     jsonb_build_object('instance_name', COALESCE(NULLIF(known.name, ''), 'Plane on BLOK 3 Rust Core'),

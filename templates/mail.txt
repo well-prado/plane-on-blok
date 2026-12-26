@@ -1,0 +1,9 @@
+{{title}}
+
+{{body}}
+{{#code}}
+{{code}}
+{{/code}}{{#link}}
+{{button}}: {{link}}
+{{/link}}
+{{note}}

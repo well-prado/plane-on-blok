@@ -1,0 +1,31 @@
+{
+  "node": "plane/mail-status@1",
+  "connections": {
+    "mail": { "apiKey": "re_test", "from": "Plane <plane@acme.dev>", "url": "https://plane.acme.dev/" }
+  },
+  "cases": [
+    {
+      "name": "a whole connection",
+      "input": {},
+      "expect": { "output": { "ready": true, "url": "https://plane.acme.dev" } }
+    },
+    {
+      "name": "none",
+      "input": {},
+      "connections": { "mail": {} },
+      "expect": { "output": { "ready": false, "url": null } }
+    },
+    {
+      "name": "no address for the links",
+      "input": {},
+      "connections": { "mail": { "apiKey": "re_test", "from": "plane@acme.dev" } },
+      "expect": { "output": { "ready": false, "url": null } }
+    },
+    {
+      "name": "an address that is not of the web",
+      "input": {},
+      "connections": { "mail": { "apiKey": "re_test", "from": "plane@acme.dev", "url": "javascript:alert(1)" } },
+      "expect": { "output": { "ready": false, "url": null } }
+    }
+  ]
+}

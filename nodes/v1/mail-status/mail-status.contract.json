@@ -1,0 +1,19 @@
+{
+  "id": "plane/mail-status@1",
+  "description": "Whether this Plane can send email (its `mail` connection has apiKey, from and url), and the address the links in an email start with.",
+  "input": { "type": "object", "properties": {}, "additionalProperties": false },
+  "output": {
+    "type": "object",
+    "properties": { "ready": { "type": "boolean" }, "url": { "type": ["string", "null"] } },
+    "required": ["ready", "url"],
+    "additionalProperties": false
+  },
+  "errors": [],
+  "effects": [],
+  "connections": { "mail": { "provider": "resend", "optional": true } },
+  "uses": { "modules": ["plane/db@1"] },
+  "reuse": {
+    "checked": ["mail/send-template@2", "data/map@1"],
+    "why": "The sign-in screen must know whether email is on before anyone asks for one, and only a node reads a connection; mail/send-template@2 answers by failing to send."
+  }
+}

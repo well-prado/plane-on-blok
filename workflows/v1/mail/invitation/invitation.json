@@ -1,0 +1,114 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mail/invitation",
+  "description": "Emails an invitation to a workspace, up to 50 a day for each workspace.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "mail-invitation",
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "mail",
+      "node": "plane/mail-status@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "invite",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mail/invitation",
+        "params": {
+          "invite": "${request.body.invite}"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${invite.rows.0.id} != null",
+          "steps": [
+            {
+              "name": "limit",
+              "node": "limit/check@1",
+              "inputs": {
+                "key": "invitation-mail:${invite.rows.0.workspace_id}",
+                "limit": 50,
+                "windowMs": 86400000
+              }
+            },
+            {
+              "conditions": [
+                {
+                  "if": "${limit.allowed} == true",
+                  "steps": [
+                    {
+                      "name": "link",
+                      "node": "url/build@1",
+                      "inputs": {
+                        "base": "${mail.url}/workspace-invitations",
+                        "query": {
+                          "invitation_id": "${invite.rows.0.id}",
+                          "slug": "${invite.rows.0.slug}",
+                          "token": "${invite.rows.0.token}"
+                        }
+                      }
+                    },
+                    {
+                      "name": "html",
+                      "node": "render/template@1",
+                      "inputs": {
+                        "template": "mail.html",
+                        "data": {
+                          "title": "${invite.rows.0.subject}",
+                          "body": "${invite.rows.0.body}",
+                          "note": "${invite.rows.0.note}",
+                          "link": "${link.url}",
+                          "button": "${invite.rows.0.button}"
+                        }
+                      }
+                    },
+                    {
+                      "name": "text",
+                      "node": "render/template@1",
+                      "inputs": {
+                        "template": "mail.txt",
+                        "data": {
+                          "title": "${invite.rows.0.subject}",
+                          "body": "${invite.rows.0.body}",
+                          "note": "${invite.rows.0.note}",
+                          "link": "${link.url}",
+                          "button": "${invite.rows.0.button}"
+                        }
+                      }
+                    },
+                    {
+                      "name": "send",
+                      "node": "mail/send-template@2",
+                      "inputs": {
+                        "to": "${invite.rows.0.email}",
+                        "template": "invitation",
+                        "subject": "${invite.rows.0.subject}",
+                        "html": "${html.text}",
+                        "text": "${text.text}"
+                      },
+                      "connect": {
+                        "mail": "mail"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": null
+}

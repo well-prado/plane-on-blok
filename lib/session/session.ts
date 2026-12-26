@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { type BlokCtx, fail, fmtUser } from "../plane-db/pg.ts";
+import { type BlokCtx, fail, fmtUser, newId } from "../plane-db/pg.ts";
 
 const WEEK = 604800;
 
@@ -46,16 +46,23 @@ export function refuse(form: SignForm, code: string, message: string, shown: str
   return redirect(form, `/?${new URLSearchParams({ error_code: shown, email: cleanEmail(form.email), next_path: safeNext(form.nextPath) })}`);
 }
 
-function sessionToken(ctx: BlokCtx, user: any): string {
-  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+/** A session to be: the row a sign-in saves in user_sessions, so that a new password can end it. */
+export function newSession() {
   const exp = Math.floor(Date.now() / 1000) + WEEK;
-  const signed = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, email: user.email, exp })}`;
+  return { id: newId(), exp, expiresAt: new Date(exp * 1000).toISOString() };
+}
+
+type Session = ReturnType<typeof newSession>;
+
+function sessionToken(ctx: BlokCtx, user: any, { id, exp }: Session): string {
+  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const signed = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, email: user.email, jti: id, exp })}`;
   return `${signed}.${createHmac("sha256", ctx.connections!.jwt.secret).update(signed).digest("base64url")}`;
 }
 
-/** Signs `user` in: `status` with the token for an API client, back to `nextPath` for a browser. */
-export function openSession(ctx: BlokCtx, form: SignForm, user: any, status: number) {
-  const token = sessionToken(ctx, user);
+/** Signs `user` in with a saved `session`: `status` with the token for an API client, back to `nextPath` for a browser. */
+export function openSession(ctx: BlokCtx, form: SignForm, user: any, session: Session, status: number) {
+  const token = sessionToken(ctx, user, session);
   const cookies = [
     `csrftoken=${randomBytes(24).toString("hex")}; Secure; Max-Age=31449600; Path=/; SameSite=Lax`,
     `session-id=${token}; HttpOnly; Secure; Max-Age=${WEEK}; Path=/; SameSite=Lax`,

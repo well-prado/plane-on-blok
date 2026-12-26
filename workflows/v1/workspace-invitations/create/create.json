@@ -1,24 +1,38 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
   "name": "workspace-invitations/create",
-  "description": "Creates an invitation to a workspace.",
+  "description": "Creates an invitation to a workspace, and emails it when this Plane sends email.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/workspaces/:slug/invitations",
       "status": 201,
-      "auth": { "mode": "required", "access": "workspace-admin" },
+      "auth": {
+        "mode": "required",
+        "access": "workspace-admin"
+      },
       "body": {
         "type": "object",
         "properties": {
-          "email": { "type": ["string", "null"] },
-          "role": { "enum": [5, 15, 20, null] },
+          "email": {
+            "type": ["string", "null"]
+          },
+          "role": {
+            "enum": [5, 15, 20, null]
+          },
           "emails": {
             "type": ["array", "null"],
             "items": {
               "type": "object",
-              "properties": { "email": { "type": ["string", "null"] }, "role": { "enum": [5, 15, 20, null] } }
+              "properties": {
+                "email": {
+                  "type": ["string", "null"]
+                },
+                "role": {
+                  "enum": [5, 15, 20, null]
+                }
+              }
             }
           }
         }
@@ -27,13 +41,45 @@
   },
   "steps": [
     {
-      "name": "run",
-      "node": "db/write@1",
-      "inputs": {
-        "query": "invites/create",
-        "params": { "workspace": "${access.workspaceId}", "user": "${auth.subject}", "body": "${request.body}" }
+      "name": "mail",
+      "node": "plane/mail-status@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
       }
+    },
+    {
+      "transaction": "invite",
+      "steps": [
+        {
+          "name": "run",
+          "node": "db/write@1",
+          "inputs": {
+            "query": "invites/create",
+            "params": {
+              "workspace": "${access.workspaceId}",
+              "user": "${auth.subject}",
+              "body": "${request.body}"
+            }
+          }
+        },
+        {
+          "name": "queue",
+          "node": "queue/enqueue@1",
+          "if": "${mail.ready} == true",
+          "each": "${run.rows}",
+          "inputs": {
+            "queue": "mail-invitation",
+            "payload": {
+              "invite": "${item.id}"
+            }
+          }
+        }
+      ]
     }
   ],
-  "result": { "message": "Invitations created", "invitations": "${run.rows}" }
+  "result": {
+    "message": "Invitations created",
+    "invitations": "${run.rows}"
+  }
 }
