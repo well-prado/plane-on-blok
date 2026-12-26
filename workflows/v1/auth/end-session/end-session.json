@@ -14,7 +14,7 @@
     {
       "conditions": [
         {
-          "if": "${session.valid} == true && ${session.claims.kind} == null",
+          "if": "${session.valid} == true && ${session.claims} != null && ${session.claims.kind} == null",
           "steps": [
             { "name": "revoked", "node": "jwt/revoke@1", "inputs": { "token": "${request.body.token}" } },
             {
