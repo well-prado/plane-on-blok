@@ -11,7 +11,8 @@
           {
             "sql": "SELECT u.is_instance_admin, p.is_onboarded FROM users u JOIN user_profiles p ON p.user_id = u.id",
             "rows": [{ "is_instance_admin": true, "is_onboarded": true }]
-          }
+          },
+          { "sql": "SELECT COUNT(*)::int AS n FROM user_sessions", "rows": [{ "n": 1 }] }
         ]
       }
     },

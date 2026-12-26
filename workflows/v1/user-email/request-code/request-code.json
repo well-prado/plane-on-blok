@@ -1,21 +1,142 @@
 {
   "$schema": "../../../../.blok/project-workflow.schema.json",
   "name": "user-email/request-code",
-  "description": "Refuses, with the reason, to confirm an address: this Plane sends no email.",
+  "description": "Emails a code to the address the caller wants to use, to confirm that it is theirs.",
   "version": "1.0.0",
   "trigger": {
     "http": {
       "method": "POST",
       "path": "/api/users/me/email/generate-code",
       "status": 200,
-      "auth": { "mode": "required", "access": "own" }
+      "auth": {
+        "mode": "required",
+        "access": "own"
+      },
+      "rateLimit": {
+        "limit": 5,
+        "per": "1h",
+        "by": "subject"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "errors": {
+        "mail_not_configured": 503,
+        "unauthorized": 502,
+        "provider_rejected": 502,
+        "quota_exceeded": 503,
+        "rate_limited": 503,
+        "maybe_sent": 502
+      }
     }
   },
   "steps": [
     {
+      "name": "mail",
+      "node": "plane/mail-status@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
       "fail": "not_available",
-      "message": "This Plane sends no email, so an address cannot be confirmed; ask an administrator."
+      "message": "This Plane sends no email, so an address cannot be confirmed; ask an administrator.",
+      "if": "${mail.ready} != true"
+    },
+    {
+      "name": "new",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mail/email-code",
+        "params": {
+          "user": "${auth.subject}",
+          "email": "${request.body.email}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "fail": "invalid_email",
+      "message": "Valid email required.",
+      "if": "${new.rows.0.valid} == false"
+    },
+    {
+      "fail": "email_exists",
+      "message": "Another account uses this email.",
+      "if": "${new.rows.0.taken} == true"
+    },
+    {
+      "name": "code",
+      "node": "otp/code@1",
+      "inputs": {
+        "context": "${new.rows.0.context}"
+      },
+      "connect": {
+        "key": "jwt"
+      }
+    },
+    {
+      "name": "save",
+      "node": "db/write@1",
+      "inputs": {
+        "query": "users/email-code-save",
+        "params": {
+          "user": "${auth.subject}",
+          "email": "${new.rows.0.email}",
+          "hash": "${code.hash}"
+        },
+        "expect": 1
+      }
+    },
+    {
+      "name": "html",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "mail.html",
+        "data": {
+          "title": "${new.rows.0.subject}",
+          "body": "${new.rows.0.body}",
+          "note": "${new.rows.0.note}",
+          "code": "${code.code}"
+        }
+      }
+    },
+    {
+      "name": "text",
+      "node": "render/template@1",
+      "inputs": {
+        "template": "mail.txt",
+        "data": {
+          "title": "${new.rows.0.subject}",
+          "body": "${new.rows.0.body}",
+          "note": "${new.rows.0.note}",
+          "code": "${code.code}"
+        }
+      }
+    },
+    {
+      "name": "send",
+      "node": "mail/send-template@2",
+      "retries": 0,
+      "inputs": {
+        "to": "${new.rows.0.email}",
+        "template": "email-code",
+        "subject": "${new.rows.0.subject}",
+        "html": "${html.text}",
+        "text": "${text.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
     }
   ],
-  "result": { "sent": false }
+  "result": {
+    "message": "Verification code sent to email"
+  }
 }

@@ -20,6 +20,7 @@
       "email_exists": 409,
       "forbidden": 403,
       "identifier_exists": 409,
+      "invalid_code": 400,
       "invalid_credentials": 401,
       "invalid_email": 400,
       "invalid_input": 400,
@@ -143,6 +144,7 @@
       "open": "Anyone may call it: signing in and up, and what the sign-in pages read."
     }
   },
+  "redact": ["html", "link", "text"],
   "retention": {
     "age": "7d"
   },
@@ -151,6 +153,9 @@
     "authorize": {
       "plane-page:": "plane/page-channel@1"
     }
+  },
+  "verifyAllow": {
+    "workflows/auth/change-password@1": ["no-undo"]
   },
   "edge": {
     "behindProxy": true,

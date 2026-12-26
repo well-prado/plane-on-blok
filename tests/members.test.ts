@@ -139,9 +139,28 @@ try {
   assert.equal((await ask(400, "POST", "/auth/change-password", { old_password: "a guess", new_password: "bob-password-2" }, bob.token)).error, "wrong_password");
   assert.equal((await ask(400, "POST", "/auth/change-password", { old_password: "bob-password", new_password: "short" }, bob.token)).error, "weak_password");
   await ask(401, "POST", "/auth/change-password", { old_password: "bob-password", new_password: "bob-password-2" }, null);
-  await ask(200, "POST", "/auth/change-password", { old_password: "bob-password", new_password: "bob-password-2" }, bob.token);
+  // It ends every session of bob's, on any device, and opens one here; his API token and other people's sessions stay.
+  const mine = (as: string, status = 200) => ask(status, "GET", "/api/users/session", undefined, as);
+  const [phone, laptop, eves] = [await signIn("bob"), await signIn("bob"), await signIn("eve")];
+  const api = (await ask(201, "POST", "/api/users/api-tokens", { label: "script" }, phone)).token;
+  const changed = await call("POST", "/auth/change-password", { old_password: "bob-password", new_password: "bob-password-2" }, laptop);
+  assert.deepEqual([changed.status, changed.json], [200, { message: "Password updated successfully" }]);
+  for (const ended of [phone, laptop]) await mine(ended, 401);
+  await mine(bob.token, 401);
+  bob.token = changed.headers.get("set-cookie")!.match(/session-id=([^;]+)/)![1];
+  for (const kept of [api, eves, bob.token]) await mine(kept);
   await ask(401, "POST", "/auth/sign-in", { email: "bob@acme.dev", password: "bob-password" }, null);
   await signIn("bob", "bob-password-2");
+
+  // A sign-in that checked the old password while it was being changed opens nothing.
+  let late: Promise<any>;
+  await sql.begin(async (tx) => {
+    await tx`UPDATE users SET password_hash = ${hashPassword("bob-password-3")} WHERE id = ${bob.id}::uuid`;
+    late = call("POST", "/auth/sign-in", { email: "bob@acme.dev", password: "bob-password-2" }, null);
+    await Bun.sleep(1500);
+  });
+  assert.equal((await late!).status, 401);
+  await sql`UPDATE users SET password_hash = ${hashPassword("bob-password-2")} WHERE id = ${bob.id}::uuid`;
   await ask(200, "PATCH", "/api/users/me/notification-preferences", { comment: false }, bob.token);
   const settings = await ask(200, "GET", "/api/users/me/notification-preferences", undefined, bob.token);
   assert.deepEqual([settings.comment, settings.mention], [false, true]);

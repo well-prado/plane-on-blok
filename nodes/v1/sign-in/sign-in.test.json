@@ -15,7 +15,13 @@
           "status": 200,
           "data": { "user": { "id": "00000000-0000-4000-8000-000000000001", "email": "ada@acme.dev" } }
         },
-        "sql": [{ "sql": "SELECT last_login_time IS NOT NULL AS seen FROM users", "rows": [{ "seen": true }] }]
+        "sql": [
+          { "sql": "SELECT last_login_time IS NOT NULL AS seen FROM users", "rows": [{ "seen": true }] },
+          {
+            "sql": "SELECT u.email, s.expires_at > NOW() + INTERVAL '6 days' AS week FROM user_sessions s JOIN users u ON u.id = s.user_id",
+            "rows": [{ "email": "ada@acme.dev", "week": true }]
+          }
+        ]
       }
     },
     {
@@ -72,7 +78,11 @@
     {
       "name": "a wrong password",
       "input": { "email": " Ada@Acme.dev ", "password": "wrong", "accept": "application/json" },
-      "expect": { "error": "invalid_credentials" }
+      "setup": [{ "sql": "DELETE FROM user_sessions" }],
+      "expect": {
+        "error": "invalid_credentials",
+        "sql": [{ "sql": "SELECT COUNT(*)::int AS n FROM user_sessions", "rows": [{ "n": 0 }] }]
+      }
     },
     {
       "name": "a wrong password in a browser's form",
