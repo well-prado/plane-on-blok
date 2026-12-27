@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mail/notification",
+  "description": "Emails someone about a mention or a work item given to them, up to 50 a day for each person.",
+  "version": "1.0.0",
+  "trigger": {
+    "queue": {
+      "name": "mail-notification",
+      "deadLetter": true
+    }
+  },
+  "steps": [
+    {
+      "name": "mail",
+      "node": "plane/mail-status@1",
+      "inputs": {},
+      "connect": {
+        "mail": "mail"
+      }
+    },
+    {
+      "name": "about",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "mail/notification",
+        "params": {
+          "notifications": "${request.body.notifications}"
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${mail.ready} == true && ${about.rows.0.id} != null",
+          "steps": [
+            {
+              "name": "limit",
+              "node": "limit/check@1",
+              "inputs": {
+                "key": "notice-mail:${about.rows.0.receiver_id}",
+                "limit": 50,
+                "windowMs": 86400000
+              }
+            },
+            {
+              "conditions": [
+                {
+                  "if": "${limit.allowed} == true",
+                  "steps": [
+                    {
+                      "name": "html",
+                      "node": "render/template@1",
+                      "inputs": {
+                        "template": "mail.html",
+                        "data": {
+                          "title": "${about.rows.0.subject}",
+                          "body": "${about.rows.0.body}",
+                          "note": "${about.rows.0.note}",
+                          "link": "${mail.url}${about.rows.0.path}",
+                          "button": "${about.rows.0.button}"
+                        }
+                      }
+                    },
+                    {
+                      "name": "text",
+                      "node": "render/template@1",
+                      "inputs": {
+                        "template": "mail.txt",
+                        "data": {
+                          "title": "${about.rows.0.subject}",
+                          "body": "${about.rows.0.body}",
+                          "note": "${about.rows.0.note}",
+                          "link": "${mail.url}${about.rows.0.path}",
+                          "button": "${about.rows.0.button}"
+                        }
+                      }
+                    },
+                    {
+                      "name": "send",
+                      "node": "workflows/mail/notice@1",
+                      "inputs": {
+                        "kind": "${about.rows.0.kind}",
+                        "name": "${about.rows.0.kind}",
+                        "to": "${about.rows.0.email}",
+                        "subject": "${about.rows.0.subject}",
+                        "html": "${html.text}",
+                        "text": "${text.text}",
+                        "key": "notice:${about.rows.0.id}"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": null
+}

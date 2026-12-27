@@ -155,7 +155,8 @@
     }
   },
   "verifyAllow": {
-    "workflows/auth/change-password@1": ["no-undo"]
+    "workflows/auth/change-password@1": ["no-undo"],
+    "workflows/mail/notice@1": ["no-undo"]
   },
   "edge": {
     "behindProxy": true,

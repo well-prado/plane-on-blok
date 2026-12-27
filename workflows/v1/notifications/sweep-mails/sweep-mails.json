@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "notifications/sweep-mails",
+  "description": "Twice a minute: queues the emails of the notifications that waited their minute.",
+  "version": "1.0.0",
+  "trigger": {
+    "cron": {
+      "schedule": "5,35 * * * * *"
+    }
+  },
+  "steps": [
+    {
+      "name": "waiting",
+      "node": "db/query@1",
+      "inputs": {
+        "query": "notices/waiting",
+        "params": {}
+      }
+    },
+    {
+      "conditions": [
+        {
+          "if": "${waiting.rows.0.due} == true",
+          "steps": [
+            {
+              "transaction": "take",
+              "steps": [
+                {
+                  "name": "take",
+                  "node": "db/write@1",
+                  "inputs": {
+                    "query": "notices/take",
+                    "params": {}
+                  }
+                },
+                {
+                  "name": "queue",
+                  "node": "queue/enqueue@1",
+                  "each": "${take.rows}",
+                  "inputs": {
+                    "queue": "mail-notification",
+                    "id": "notice:${item.id}",
+                    "payload": {
+                      "notifications": "${item.notifications}"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "result": null
+}

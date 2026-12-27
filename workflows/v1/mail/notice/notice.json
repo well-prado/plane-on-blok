@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../.blok/project-workflow.schema.json",
+  "name": "mail/notice",
+  "description": "Sends one notice by e-mail through our Novu, where its words are changed, or by our own mail server when Novu is not there or refuses it. Never a letter whose link opens an account: Novu keeps what it sends.",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "name": "handed",
+      "node": "novu/send-email@1",
+      "retries": 0,
+      "inputs": {
+        "workflow": "${request.body.kind}",
+        "name": "${request.body.name}",
+        "to": "${request.body.to}",
+        "subject": "${request.body.subject}",
+        "html": "${request.body.html}",
+        "text": "${request.body.text}",
+        "key": "${request.body.key}"
+      },
+      "connect": {
+        "novu": "novu"
+      },
+      "catch": {
+        "as": "refused",
+        "codes": [
+          "invalid_input",
+          "unauthorized",
+          "forbidden",
+          "not_found",
+          "provider_rejected",
+          "quota_exceeded",
+          "rate_limited",
+          "upstream_unavailable"
+        ]
+      }
+    },
+    {
+      "fail": "maybe_sent",
+      "if": "${refused} == null && ${handed.status} == 'maybe_sent'",
+      "message": "${handed.why}"
+    },
+    {
+      "name": "direct",
+      "node": "mail/send-template@2",
+      "if": "${refused} != null",
+      "inputs": {
+        "to": "${request.body.to}",
+        "template": "${request.body.kind}",
+        "subject": "${request.body.subject}",
+        "html": "${request.body.html}",
+        "text": "${request.body.text}"
+      },
+      "connect": {
+        "mail": "mail"
+      }
+    }
+  ],
+  "result": {
+    "key": "${request.body.key}"
+  }
+}

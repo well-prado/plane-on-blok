@@ -1,0 +1,11 @@
+{
+  "name": "novu/send-email@1",
+  "slug": "node-novu-send-email",
+  "version": "0.1.0",
+  "adapter": "node",
+  "files": {
+    "nodes/v1/novu/send-email/send-email.contract.json": "sha256:511d3ccb3bf57aa512426e9c7b0f5f95edbf61cd7db8b6ccb79f4cf80b879088",
+    "nodes/v1/novu/send-email/send-email.test.json": "sha256:6b81952e28c4dc6fda069d8eb7bc299c4460fb52a0be54ada587b839ee3b085a",
+    "nodes/v1/novu/send-email/send-email.ts": "sha256:6de822e8307f39a866f720aaa30642ec8696c4b61bb395c6fe3a8e57daaeebc4"
+  }
+}

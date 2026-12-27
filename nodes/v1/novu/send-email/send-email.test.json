@@ -1,0 +1,22 @@
+{
+  "node": "novu/send-email@1",
+  "connections": { "novu": { "apiKey": "nv_test_key", "apiBase": "http://127.0.0.1:1" } },
+  "cases": [
+    {
+      "name": "nobody listens at apiBase: upstream_unavailable, nothing was sent",
+      "input": { "workflow": "invoice-due", "to": "ana@example.com", "subject": "Due", "text": "Tomorrow" },
+      "expect": { "error": "upstream_unavailable" }
+    },
+    {
+      "name": "an e-mail with no body: invalid_input",
+      "input": { "workflow": "invoice-due", "to": "ana@example.com", "subject": "Due" },
+      "expect": { "error": "invalid_input" }
+    },
+    {
+      "name": "no key in the connection: unauthorized",
+      "input": { "workflow": "invoice-due", "to": "ana@example.com", "subject": "Due", "text": "Tomorrow" },
+      "connections": { "novu": {} },
+      "expect": { "error": "unauthorized" }
+    }
+  ]
+}

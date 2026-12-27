@@ -1,0 +1,42 @@
+{
+  "id": "novu/send-email@1",
+  "description": "Hands one e-mail to Novu (POST /v1/events/trigger) and waits up to waitMs to say what became of it. workflow is the Novu workflow of this kind of e-mail; the first time, the node makes it (one e-mail step with payload.subject and payload.html), and from then on its text and steps are changed in Novu. The key goes as transactionId: the node asks Novu for it first, so the same key is handed over once, across runs too. Every error but timeout means that nothing was sent, so the app may send the e-mail another way. The novu connection holds apiKey and an optional apiBase (your own Novu).",
+  "input": {
+    "type": "object",
+    "properties": {
+      "workflow": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 100, "description": "The id of the workflow in Novu: one for each kind of e-mail (invoice-due)." },
+      "name": { "type": "string", "minLength": 1, "maxLength": 200, "description": "What the workflow is called when the node makes it. Its id when absent." },
+      "to": { "type": "string", "format": "email" },
+      "subscriberId": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The person in Novu, your own id for them. The address when absent." },
+      "subject": { "type": "string", "minLength": 1, "maxLength": 998 },
+      "html": { "type": "string", "maxLength": 1000000, "description": "The body. Escape what people wrote in it: Novu puts it in as it is." },
+      "text": { "type": "string", "maxLength": 200000, "description": "The body as plain text, when there is no html: the node writes it as HTML, escaped, with its links." },
+      "replyTo": { "type": "string", "format": "email" },
+      "key": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The same key is one e-mail. The step's own key when absent." },
+      "waitMs": { "type": "integer", "minimum": 0, "maximum": 60000, "description": "How long to wait for what became of it. 15 seconds when absent." }
+    },
+    "required": ["workflow", "to", "subject"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": ["sent", "accepted", "skipped", "maybe_sent"],
+        "description": "sent: the provider took it. accepted: Novu has it and is not done (a delay, a digest, a slow provider). skipped: a rule of the workflow in Novu left it out. maybe_sent: the provider did not answer, so nobody knows."
+      },
+      "key": { "type": "string", "description": "The transactionId in Novu." },
+      "messageId": { "type": "string", "description": "The provider's id of the e-mail, when it gave one." },
+      "why": { "type": "string", "description": "Of maybe_sent: what Novu says." }
+    },
+    "required": ["status", "key"],
+    "additionalProperties": false
+  },
+  "errors": ["invalid_input", "unauthorized", "forbidden", "not_found", "provider_rejected", "quota_exceeded", "rate_limited", "upstream_unavailable", "timeout"],
+  "retryable": ["rate_limited", "upstream_unavailable", "timeout"],
+  "nothingDone": ["rate_limited"],
+  "effects": ["email.send"],
+  "timeoutMs": 90000,
+  "connections": { "novu": { "provider": "novu", "optional": true } }
+}
