@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "packages": {},
+  "nodes": {
+    "novu/send-email@1": {
+      "version": "0.1.0",
+      "source": "https://github.com/well-prado/blok-catalog",
+      "integrity": "sha256:58e268d9cf65ad5ff3e434309c1a8b50df51bd6877b43e784f97fde4be3e7512"
+    }
+  }
+}

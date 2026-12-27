@@ -1,5 +1,5 @@
-// The emails this Plane sends: a link for a new password, an invitation, the code that confirms a new address. The
-// provider is a stand-in on this machine, so nothing leaves it.
+// The emails this Plane sends: a link for a new password, an invitation, the code that confirms a new address, a mention
+// and a work item given to someone. The provider is a stand-in on this machine, so nothing leaves it.
 //
 //   PLANE_TEST_PG=postgres://postgres@127.0.0.1:5432/postgres bun tests/mail.test.ts
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ const url = "https://plane.acme.dev";
 const mail = { apiKey: "re_test", from: "Plane <plane@acme.dev>", url, baseUrl: `http://127.0.0.1:${provider.port}` };
 
 const plane = await startPlane({ issues: 0, workers: true, connections: { mail } });
-const { base, call, slug, sql, userId } = plane;
+const { base, call, slug, sql, userId, projectId } = plane;
 const W = `/api/workspaces/${slug}`;
 const ask = async (status: number, method: string, path: string, body?: unknown, as?: string | null) => {
   const r = await call(method, path, body, as);
@@ -139,10 +139,53 @@ try {
   await signIn(200, "bob@new.dev", "bob-password");
   await signIn(401, "bob@acme.dev", "bob-password");
 
+  // A mention and a work item given to someone: one email for what happened together, a minute later. The other changes
+  // of the item, one that was read, one that is turned off, and what someone does to themselves send none.
+  const P = `${W}/projects/${projectId}`;
+  const soon = () => sql`UPDATE notice_mails SET due_at = NOW()`;
+  /** Every email due was sent, or found that it had nothing to say. */
+  const settled = async (count: number) => {
+    await soon();
+    for (let i = 0; i < 160 && (await sql`SELECT 1 FROM notice_mails`).length > 0; i++) await Bun.sleep(250);
+    await Bun.sleep(1500);
+    assert.equal(sent.length, count, `${sent.length} emails sent, not ${count}: ${sent.slice(7).map((m) => m.subject).join("; ")}\n${plane.logs().slice(-3000)}`);
+    return sent[count - 1];
+  };
+  const mention = (id: string) => `<p>See <b>this</b> <mention-component id="1" entity_identifier="${id}" entity_name="user_mention"></mention-component></p>`;
+  const item = await ask(201, "POST", `${P}/issues`, { name: "Fix <it>", assignee_ids: [bob.user.id] });
+  await ask(200, "PATCH", `${P}/issues/${item.id}`, { priority: "urgent", description_html: mention(bob.user.id) });
+  assert.equal(sent.length, 7);
+  const told = await settled(8);
+  assert.deepEqual([told.to, told.subject], [["bob@new.dev"], `Ada mentioned you in CORE-${item.sequence_id}: Fix <it>`]);
+  assert.ok(told.html.includes("Fix &lt;it&gt;") && told.text.includes(`${url}/${slug}/browse/CORE-${item.sequence_id}/`), told.text);
+  await ask(201, "POST", `${P}/issues/${item.id}/comments`, { comment_html: mention(userId) }, bob.access_token);
+  const reply = await settled(9);
+  assert.deepEqual([reply.to, reply.subject], [["ada@acme.dev"], `bob mencionou você em CORE-${item.sequence_id}: Fix <it>`]);
+  assert.match(reply.text, /“See this/);
+
+  const give = async (who: string, as?: string) => ask(201, "POST", `${P}/issues`, { name: "Another", assignee_ids: [who] }, as);
+  await give(bob.user.id);
+  assert.match((await settled(10)).subject, /^Ada assigned CORE-\d+ to you: Another$/);
+  await give(userId);
+  await settled(10);
+  await give(bob.user.id);
+  await ask(200, "POST", `${W}/users/notifications/mark-all-read`, {}, bob.access_token);
+  await settled(10);
+  await ask(200, "PATCH", "/api/users/me/notification-preferences", { property_change: false }, bob.access_token);
+  await give(bob.user.id);
+  await ask(200, "PATCH", `${P}/issues/${item.id}`, { description_html: "<p></p>" });
+  await ask(200, "PATCH", `${P}/issues/${item.id}`, { description_html: mention(bob.user.id) });
+  assert.match((await settled(11)).subject, /mentioned you/);
+  // An agent's account has an address no mail reaches.
+  await ask(200, "PATCH", "/api/users/me/notification-preferences", { property_change: true }, bob.access_token);
+  await sql`UPDATE users SET email = 'bob@agents.local' WHERE id = ${bob.user.id}::uuid`;
+  await give(bob.user.id);
+  await settled(11);
+
   // The admin's test says what the provider refused.
   const test = (status: number, as?: string) => ask(status, "POST", "/api/instances/email-credentials-check", { receiver_email: "ada@acme.dev" }, as);
   await test(200);
-  await next(8);
+  await next(12);
   await test(403, bob.access_token);
   answer = 401;
   assert.equal((await test(502)).error, "unauthorized");

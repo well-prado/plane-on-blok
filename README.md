@@ -54,7 +54,7 @@ on a network, set `POSTGRES_PASSWORD` in `.env` and serve it over HTTPS.
 The answers were compared with the official API's, call by call. What stays different on purpose or is
 not here:
 
-- Sign-in is by password only, never by an emailed code. Email (a new password, invitations) goes through Resend, once the
+- Sign-in is by password only, never by an emailed code. Email (a new password, invitations, mentions, assignments) goes through Resend, once the
   `mail` connection has `apiKey`, `from` and `url`; without it an invitation is a link you copy.
 - An API token asked never to expire ends after a year, the longest BLOK signs, and says the date.
 - A new project starts with cycles, modules, views, pages and intake turned on, and no demo project is made.
